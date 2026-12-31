@@ -1,0 +1,96 @@
+import { app, BrowserWindow, dialog, net, protocol, session, shell } from 'electron'
+import fs from 'node:fs'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { listBackups, saveBackup } from './backups.js'
+
+// No server or port: the app reads its own files through a private app:// scheme.
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
+
+const root = app.getAppPath()
+const dist = path.join(root, 'dist')
+// backupDir is the project folder, recorded when the app is built. An installed copy on a
+// computer without that folder keeps its backups in Documents/Scriptor.
+const built = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).backupDir
+const backupDir = built && fs.existsSync(built) ? built : app.isPackaged ? path.join(app.getPath('documents'), 'Scriptor') : root
+// Only this app's own files may load or be contacted; the voice models need WebAssembly.
+const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:"
+// The packaged app carries its own models; in development they come from the project folder.
+const bundled = path.join(process.resourcesPath, 'models')
+const models = fs.existsSync(bundled) ? bundled : path.join(root, 'models')
+
+// Serves a file from inside one folder, with the headers that let the models use several cores.
+async function serve(folder, relative) {
+  const file = path.join(folder, relative)
+  if (!file.startsWith(folder + path.sep) || !fs.existsSync(file)) return new Response(null, { status: 404 })
+  const res = await net.fetch(pathToFileURL(file).toString())
+  const headers = new Headers(res.headers)
+  headers.set('Content-Security-Policy', CSP)
+  headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  headers.set('Cross-Origin-Embedder-Policy', 'require-corp')
+  return new Response(res.body, { status: res.status, headers })
+}
+
+async function handle(request) {
+  const pathname = decodeURIComponent(new URL(request.url).pathname)
+  if (pathname === '/__backups') return Response.json(listBackups(backupDir))
+  if (pathname.startsWith('/__backups/')) {
+    const name = pathname.slice('/__backups/'.length)
+    if (request.method === 'PUT') {
+      try {
+        saveBackup(backupDir, name, await request.text())
+        return new Response(null, { status: 201 })
+      } catch {
+        return new Response(null, { status: 400 })
+      }
+    }
+    if (!listBackups(backupDir).includes(name)) return new Response(null, { status: 404 })
+    return new Response(await fs.promises.readFile(path.join(backupDir, name)))
+  }
+  if (pathname.startsWith('/models/')) return serve(models, pathname.slice('/models/'.length))
+  return serve(dist, pathname === '/' ? 'index.html' : pathname)
+}
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    minWidth: 760,
+    minHeight: 480,
+    // Mac gets the inset title bar; other systems keep their usual window frame.
+    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 18 } } : { autoHideMenuBar: true }),
+    backgroundColor: '#eeede6',
+  })
+  // Links open in the default browser; the window itself never leaves the app.
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  // The page blocks closing while a note is unsaved.
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      message: 'Discard the unsaved note?',
+      buttons: ['Keep editing', 'Discard'],
+      defaultId: 0,
+      cancelId: 0,
+    })
+    if (choice === 1) e.preventDefault()
+  })
+  win.loadURL('app://scriptor/')
+}
+
+app.whenReady().then(() => {
+  fs.mkdirSync(backupDir, { recursive: true })
+  protocol.handle('app', handle)
+  // The microphone (for dictation) and copying are the only permissions granted.
+  const allowed = (permission, details) =>
+    permission === 'clipboard-sanitized-write' || (permission === 'media' && !(details.mediaTypes ?? [details.mediaType]).includes('video'))
+  session.defaultSession.setPermissionRequestHandler((contents, permission, done, details) => done(contents.getURL().startsWith('app://') && allowed(permission, details)))
+  session.defaultSession.setPermissionCheckHandler((_contents, permission, origin, details) => origin.startsWith('app://') && allowed(permission, details))
+  createWindow()
+})
+
+// Closing the window quits the app completely.
+app.on('window-all-closed', () => app.quit())

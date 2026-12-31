@@ -1,0 +1,61 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
+import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
+import { parseTasks } from '../src/parse.js'
+import { listBackups, saveBackup } from '../electron/backups.js'
+
+test('parses timestamps, including 12 AM and PM', () => {
+  assert.equal(parseTime('10:12:PM 12-08-2018').getHours(), 22)
+  assert.equal(parseTime('12:05:am 01-01-2019').getHours(), 0)
+  assert.equal(parseTime('12:05:PM 01-01-2019').getHours(), 12)
+  assert.equal(parseTime('nonsense'), null)
+})
+
+test('parses notes and rejects other files', () => {
+  const [note] = parseBackup('{"Notes":[{"title":"","body":"<p>a &amp; b<br>c</p>","isDeleted":1}]}')
+  assert.deepEqual([note.title, note.text, note.deleted], ['Untitled', 'a & b c', true])
+  assert.throws(() => parseBackup('not json'))
+  assert.throws(() => parseBackup('{}'))
+})
+
+test('writes backups that read back the same', () => {
+  const text = 'a < b & "c"\n\nlast &amp; line'
+  assert.equal(toPlain(toHtml(text)), text)
+  const date = new Date(2026, 11, 30, 0, 5)
+  assert.equal(formatTime(date), '12:05:AM 30-12-2026')
+  assert.equal(parseTime(formatTime(date)).getTime(), date.getTime())
+  const note = { title: 't', body: toHtml(text), timeStamp: formatTime(date), isDeleted: 0, local: true }
+  const [read] = parseBackup(toFile([note]))
+  assert.deepEqual(read.raw, { title: 't', body: note.body, timeStamp: note.timeStamp, isDeleted: 0 })
+  assert.equal(mergeNotes([note], [read.raw]).length, 1)
+})
+
+test('saving never overwrites a backup or leaves the folder', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scriptor-'))
+  const name = backupName(new Date())
+  saveBackup(dir, name, toFile([]))
+  assert.deepEqual(listBackups(dir), [name])
+  assert.throws(() => saveBackup(dir, name, toFile([])))
+  assert.throws(() => saveBackup(dir, '../Scriptor_Backup.txt', toFile([])))
+  assert.throws(() => saveBackup(dir, 'Scriptor_Backup-x.txt', '{}'))
+  fs.rmSync(dir, { recursive: true })
+})
+
+test('tasks, tags, pins and masking', () => {
+  const note = { title: 'Pass', body: '<p>one two</p>', timeStamp: '10:12:PM 12-08-2018', isDeleted: 0, pinned: true, tags: ['home'] }
+  const task = { id: 'a', text: 'call', due: '', done: false }
+  assert.deepEqual(parseTasks(toFile([note], [task])), [task])
+  assert.equal('Tasks' in JSON.parse(toFile([note], [])), false)
+  const [v] = views([note])
+  assert.equal(isHidden(v), true)
+  assert.equal(isHidden(views([{ ...note, hidden: false }])[0]), false)
+  assert.equal(isHidden(views([{ ...note, title: 'Shopping' }])[0]), false)
+  assert.deepEqual(parseTags('Work, #home,work'), ['work', 'home'])
+  assert.deepEqual([stats([v]).words, stats([v]).pinned], [2, 1])
+  const merged = mergeBook({ notes: [note], tasks: [task] }, { notes: [note], tasks: [task, { ...task, id: 'b' }] })
+  assert.deepEqual([merged.notes.length, merged.tasks.length], [1, 2])
+})

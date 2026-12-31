@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe3d5"/><stop offset="1" stop-color="#9eab9b"/></linearGradient>
+    <linearGradient id="nib" x1="0" y1="0" x2="1" y2="0"><stop offset=".5" stop-color="#fdfcf7"/><stop offset=".5" stop-color="#e9e6d9"/></linearGradient>
+    <clipPath id="tile"><rect x="100" y="100" width="824" height="824" rx="185"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect x="100" y="100" width="824" height="824" fill="url(#sky)"/>
+    <circle cx="512" cy="400" r="215" fill="#f6f1dc" opacity=".75"/>
+    <path d="M100 640 260 500 370 580 512 450 660 590 770 505 924 630V924H100Z" fill="#6c7a6f"/>
+    <path d="M100 730 240 650 380 720 520 640 690 725 820 660 924 715V924H100Z" fill="#43534a"/>
+    <path d="M100 800q200-60 412-10t412-20V924H100Z" fill="#1f2a23"/>
+    <!-- fountain pen nib: writing, standing like a peak -->
+    <path d="M512 816C470 730 352 590 352 474c0-62 40-110 78-148V232a22 22 0 0 1 22-22h120a22 22 0 0 1 22 22v94c38 38 78 86 78 148 0 116-118 256-160 342z" fill="url(#nib)" stroke="#1c221d" stroke-width="18" stroke-linejoin="round"/>
+    <path d="M430 326h164" stroke="#1c221d" stroke-width="18"/>
+    <circle cx="512" cy="500" r="38" fill="#1c221d"/>
+    <path d="M512 520V800" stroke="#1c221d" stroke-width="16" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,13 @@
+.DS_Store
+node_modules/
+dist/
+release/
+installers/
+models/
+public/ort/
+*.app
+
+# personal notes: never commit backups
+Scriptor_Backup*
+Scriptor Notes/
+.claude/

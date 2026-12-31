@@ -1,0 +1,66 @@
+import { useEffect, useRef, useState } from 'react'
+import { speak, VOICES } from './speech.js'
+
+// Short pieces: the first one plays sooner and the voice pauses naturally between them.
+export const phrases = (text) =>
+  text
+    .split(/\n+|(?<=[.!?])\s+/)
+    .map((p) => p.replace(/[*_☐]+/g, ' ').trim())
+    .flatMap((p) => p.match(/.{1,280}(\s|$)|\S+?(\s|$)/g) ?? [])
+    .map((p) => p.trim())
+    .filter((p) => /[\p{L}\p{N}]/u.test(p))
+
+const SPEEDS = { 0.85: 'Slow', 1: 'Natural', 1.15: 'Brisk', 1.3: 'Fast' }
+
+export default function ReadAloud({ getText }) {
+  const [speaker, setSpeaker] = useState(() => (VOICES[localStorage.getItem('speaker')] ? localStorage.getItem('speaker') : 'af_heart'))
+  const [speed, setSpeed] = useState(() => (SPEEDS[localStorage.getItem('speed')] ? Number(localStorage.getItem('speed')) : 1))
+  const [state, setState] = useState('idle') // idle | loading | playing | paused
+  const [error, setError] = useState('')
+  const reading = useRef(null)
+
+  useEffect(() => () => reading.current?.stop(), [])
+
+  const stop = () => {
+    reading.current?.stop()
+    setState('idle')
+  }
+  const play = () => {
+    const parts = phrases(getText())
+    if (!parts.length) return
+    setError('')
+    setState('loading')
+    reading.current = speak(parts, speaker, speed, {
+      onStart: () => setState((s) => (s === 'loading' ? 'playing' : s)),
+      onEnd: () => setState('idle'),
+      onError: (message) => (setState('idle'), setError(`Could not read aloud: ${message}`)),
+    })
+  }
+  const pause = () => {
+    if (state === 'paused') reading.current.resume()
+    else reading.current.pause()
+    setState(state === 'paused' ? 'playing' : 'paused')
+  }
+
+  return (
+    <div className="listen">
+      {state === 'idle' ? (
+        <button onClick={play}>▶ Listen</button>
+      ) : (
+        <>
+          <button onClick={pause} disabled={state === 'loading'}>
+            {state === 'loading' ? 'Preparing voice…' : state === 'paused' ? '▶ Resume' : '❚❚ Pause'}
+          </button>
+          <button onClick={stop}>■ Stop</button>
+        </>
+      )}
+      <select aria-label="Voice" value={speaker} onChange={(e) => (stop(), setSpeaker(e.target.value), localStorage.setItem('speaker', e.target.value))}>
+        {Object.entries(VOICES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+      </select>
+      <select aria-label="Reading speed" value={speed} onChange={(e) => (stop(), setSpeed(Number(e.target.value)), localStorage.setItem('speed', e.target.value))}>
+        {Object.keys(SPEEDS).sort((a, b) => a - b).map((s) => <option key={s} value={s}>{SPEEDS[s]}</option>)}
+      </select>
+      {error && <span className="hint" role="alert">{error}</span>}
+    </div>
+  )
+}

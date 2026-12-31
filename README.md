@@ -1,0 +1,50 @@
+# Scriptor
+
+A private, offline notebook for macOS, Windows and Linux that reads and writes Scriptor
+note backups. No account, no server, and nothing to download while you use it.
+
+## Features
+
+- Home, Notes, Calendar, Tasks and Insights screens, light and dark
+- Rich text notes with templates, tags, pins, Trash with undo and Markdown export
+- Quick search (`⌘K` / `Ctrl+K`) and focus mode
+- **Listen**: notes read aloud in a natural voice (Kokoro)
+- **Dictate**: speech to text in English (Whisper)
+- Both models run on your computer and are packed inside the installer
+- **Hide** masks sensitive notes on screen (not encryption)
+
+## Install
+
+Installers are attached to the draft releases of this repository.
+
+| System | File | First run |
+| --- | --- | --- |
+| macOS (Apple Silicon) | `.dmg` | Not notarized: System Settings → Privacy & Security → Open Anyway |
+| Windows (x64) | `Scriptor-Setup-*.exe` | Not signed: More info → Run anyway |
+| Linux (x64) | `.AppImage` or `.deb` | `chmod +x` the AppImage |
+
+## Notes and backups
+
+**My notes** is a database inside the app, filled from the newest backup on first run.
+**Back up** writes a new `Scriptor_Backup` file and never overwrites an older one. Backups
+live in `Documents/Scriptor`, or, on the machine that built the app, in a `Scriptor Notes`
+folder beside the project. They are plain, unencrypted text: keep them out of git.
+Tasks, pins and tags are saved as extra fields; older backups load unchanged.
+
+## Develop
+
+    npm install
+    ./get-models.sh     # voice models, about 180 MB
+    npm test
+    npm run dmg         # or: npm run exe, npm run linux (on that system)
+
+`npm run dev` runs the interface in a browser (speech needs the desktop app).
+Set `SCRIPTOR_NOTES` to build against a different notes folder.
+
+## CI
+
+Every push to `main` runs the tests. A `v*` tag, or a manual run of **Build**, builds all
+three installers and attaches them to a draft release.
+
+Keys: `⌘/Ctrl` + `K` search, `N` new note, `S` save, `B` back up, `1`–`5` screens;
+`/` searches the note list.

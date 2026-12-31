@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState } from 'react'
+import { toHtml } from './parse.js'
+import { clean } from './sanitize.js'
+import { parseTags } from './model.js'
+import Dictate from './Dictate.jsx'
+
+export const TEMPLATES = {
+  Blank: ['', ''],
+  Journal: ['Journal', 'Today I…\n\nGrateful for…\n\nTomorrow…'],
+  Meeting: ['Meeting', 'Who:\n\nDiscussed:\n\nActions:'],
+  Checklist: ['Checklist', '☐ \n☐ \n☐ '],
+  Expenses: ['Expenses', '1. \n2. \n\nTotal: '],
+}
+
+export default function Editor({ note, template, onSave, onCancel }) {
+  const [start] = useState(() => {
+    const [title, text] = TEMPLATES[template] ?? TEMPLATES.Blank
+    const date = template === 'Journal' ? ` · ${new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''
+    return note
+      ? { title: note.raw.title ?? '', body: clean(note.body), tags: note.tags.join(', ') }
+      : { title: title + date, body: text ? toHtml(text) : '', tags: '' }
+  })
+  const [title, setTitle] = useState(start.title)
+  const [tags, setTags] = useState(start.tags)
+  const [dirty, setDirty] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const body = useRef(null)
+  const [dictating, setDictating] = useState(false)
+  const caret = useRef(null)
+
+  // Dictated text goes where the cursor last was in the note.
+  const rememberCaret = () => {
+    const selection = getSelection()
+    if (selection.rangeCount && body.current.contains(selection.anchorNode)) caret.current = selection.getRangeAt(0).cloneRange()
+  }
+  const insert = (text) => {
+    body.current.focus()
+    const range = caret.current && body.current.contains(caret.current.startContainer) ? caret.current : null
+    const selection = getSelection()
+    selection.removeAllRanges()
+    if (range) selection.addRange(range)
+    else {
+      selection.selectAllChildren(body.current)
+      selection.collapseToEnd()
+    }
+    document.execCommand('insertText', false, `${text} `)
+    rememberCaret()
+    setDirty(true)
+  }
+
+  useEffect(() => {
+    body.current.innerHTML = start.body
+  }, [start])
+
+  useEffect(() => {
+    if (!dirty) return
+    const stop = (e) => {
+      e.preventDefault()
+      e.returnValue = ''
+    }
+    addEventListener('beforeunload', stop)
+    return () => removeEventListener('beforeunload', stop)
+  }, [dirty])
+
+  const save = () => {
+    if (dictating) return // wait for the words to arrive
+    const html = clean(body.current.innerHTML)
+    if (!title.trim() && !body.current.innerText.trim()) return onCancel()
+    onSave({ title: title.trim(), body: html, tags: parseTags(tags) })
+  }
+  const cancel = () => (dirty && !asking ? setAsking(true) : onCancel())
+  const format = (command) => (e) => {
+    e.preventDefault() // keep the selection in the note
+    document.execCommand(command)
+    setDirty(true)
+  }
+
+  return (
+    <div
+      className="overlay"
+      onKeyDown={(e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 's') {
+          e.preventDefault()
+          save()
+        }
+        if (e.key === 'Escape') cancel()
+      }}
+    >
+      <div className="sheet editor" role="dialog" aria-label="Note editor">
+        <input autoFocus className="title-input" aria-label="Title" placeholder="Title" value={title} onChange={(e) => (setTitle(e.target.value), setDirty(true))} />
+        <input aria-label="Tags" placeholder="Tags, separated by commas" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
+        <div className="toolbar">
+          <button onMouseDown={format('bold')}><b>B</b></button>
+          <button onMouseDown={format('italic')}><i>I</i></button>
+          <button onMouseDown={format('underline')}><u>U</u></button>
+          <button onMouseDown={format('insertUnorderedList')}>• List</button>
+          <button onMouseDown={format('insertOrderedList')}>1. List</button>
+          <Dictate onText={insert} onBusy={setDictating} />
+        </div>
+        <div
+          ref={body}
+          className="body writing"
+          contentEditable
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Note"
+          onInput={() => (rememberCaret(), setDirty(true))}
+          onKeyUp={rememberCaret}
+          onMouseUp={rememberCaret}
+          onBlur={rememberCaret}
+          onPaste={(e) => {
+            e.preventDefault()
+            document.execCommand('insertText', false, e.clipboardData.getData('text/plain'))
+          }}
+          onDrop={(e) => e.preventDefault()}
+        />
+        <div className="row end">
+          {asking && <span className="hint">Unsaved changes. Press Discard again to drop them.</span>}
+          <button onClick={cancel}>{asking ? 'Discard' : 'Cancel'}</button>
+          <button className="primary" onClick={save} disabled={dictating}>Save</button>
+        </div>
+      </div>
+    </div>
+  )
+}
