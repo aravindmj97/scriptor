@@ -3,6 +3,7 @@ import { backupName, formatTime, parseBackup, parseTasks, toFile } from './parse
 import { readNotebook, writeNotebook } from './notebook.js'
 import { mergeBook, views } from './model.js'
 import { Icon } from './icons.jsx'
+import appIcon from '../build/icon.svg'
 import Editor from './Editor.jsx'
 import NotesView from './NotesView.jsx'
 import Palette from './Palette.jsx'
@@ -197,7 +198,7 @@ export default function App() {
       }}
     >
       <nav>
-        <b className="logo">S</b>
+        <img className="logo" src={appIcon} alt="Scriptor" draggable="false" />
         {NAV.filter(([key]) => !backup || (key !== 'home' && key !== 'tasks')).map(([key, label]) => (
           <button key={key} className={shown === key ? 'on' : ''} onClick={() => go(key)} title={label}>
             <Icon name={key} />
