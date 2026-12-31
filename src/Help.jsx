@@ -1,0 +1,34 @@
+const MOD = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'
+
+const SECTIONS = {
+  home: ['Home', ['Your name goes under the greeting: click it and type.', 'Start something: opens a new note from a template.', 'Pinned (or recent) notes and your next tasks are listed below.']],
+  spaces: ['Workspaces and tags', ['Pick a workspace in the top menu; “＋ New or manage…” creates, renames or removes them.', 'New notes go into the open workspace. Move a note with the menu above it.', 'Removing a workspace keeps its notes under All notes.', 'Tags: add them while writing, then filter with the buttons above the note list.']],
+  notes: ['Notes', ['Search, or filter by Pinned, Trash or a #tag.', 'Listen reads the note aloud. Choose a voice and speed beside it.', 'Focus hides the list. A− and A+ change the text size.', 'Copy, Export (Markdown), Edit, Pin, Duplicate and Trash are above the note.']],
+  write: ['Writing and dictation', ['Press + to start a note. Add tags separated by commas.', 'Dictate: press it, speak in English, then Stop recording. The words appear at your cursor.', `${MOD}S saves. Cancel asks before dropping changes.`]],
+  hidden: ['Hidden notes', ['Titles such as “Pass” or “Bank” are masked automatically.', 'Reveal shows a note until you open another, or press Hide again.', 'Never hide switches masking off for that note. Always hide switches it on.', 'Hiding only covers the screen. It is not encryption.']],
+  calendar: ['Calendar', ['A dot marks days with notes. Pick a day to see them.', 'Notes appear on the day they were last saved.']],
+  tasks: ['Tasks', ['Type a task, add a due date if you like, and press +.', 'Tick it when done, or press × to remove it.']],
+  insights: ['Insights', ['Counts of notes, words, pins and tags, notes by year, and your longest notes.']],
+  backup: ['Backups', ['Your notes are saved inside the app as you go.', 'Back up writes a new dated file to your notes folder. It never overwrites an old one.', 'With workspaces, choose Everything or just one workspace. Tasks are only in the full backup.', 'Pick an older backup in the top menu, or use Open, to read it. Add to My notes copies over what you don’t have.', 'Backup files are plain text, so keep them somewhere private.']],
+  keys: ['Shortcuts', [`${MOD}K quick search · ${MOD}N new note · ${MOD}B back up`, `${MOD}1 to ${MOD}5 switch screens · ${MOD}/ help`, '/ search notes · up and down arrows move between notes']],
+}
+
+export default function Help({ topic, onClose }) {
+  const open = SECTIONS[topic] ? topic : 'home'
+  return (
+    <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className="sheet help" role="dialog" aria-label="How to use Scriptor">
+        <div className="row between">
+          <h2>How to use Scriptor</h2>
+          <button autoFocus onClick={onClose}>Close</button>
+        </div>
+        {Object.entries(SECTIONS).map(([key, [title, lines]]) => (
+          <details key={key} open={key === open}>
+            <summary>{title}</summary>
+            <ul>{lines.map((line) => <li key={line}>{line}</li>)}</ul>
+          </details>
+        ))}
+      </div>
+    </div>
+  )
+}

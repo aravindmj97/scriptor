@@ -28,8 +28,11 @@ export function formatTime(d) {
   return `${pad(d.getHours() % 12 || 12)}:${pad(d.getMinutes())}:${half} ${pad(d.getDate())}-${pad(d.getMonth() + 1)}-${d.getFullYear()}`
 }
 
-export const backupName = (d) =>
-  `Scriptor_Backup -${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}.txt`
+// A backup of one workspace says so in its name.
+export const backupName = (d, workspace = '') =>
+  `Scriptor_Backup -${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}${workspace && ` (${workspace.replace(/[\\/:*?"<>|]/g, '-')})`}.txt`
+
+export const isFullBackup = (name) => !/\)\.(txt|json)$/i.test(name)
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -40,8 +43,13 @@ export const toPlain = (html) =>
   decode(html.replace(/<br\s*\/?>\n?/gi, '\n').replace(/<[^>]*>/g, '')).replace(/\n$/, '')
 
 // "Tasks" is this app's own addition and is written only when there are some.
-export const toFile = (notes, tasks = []) =>
-  JSON.stringify({ Notes: notes.map(({ local, ...n }) => n), ...(tasks.length && { Tasks: tasks }) })
+export const toFile = (notes, tasks = [], workspaces = []) =>
+  JSON.stringify({ Notes: notes.map(({ local, ...n }) => n), ...(tasks.length && { Tasks: tasks }), ...(workspaces.length && { Workspaces: workspaces }) })
+
+export function parseWorkspaces(raw) {
+  const { Workspaces } = JSON.parse(raw.replace(/^\uFEFF/, ''))
+  return (Array.isArray(Workspaces) ? Workspaces : []).filter((w) => typeof w === 'string' && w)
+}
 
 export function parseTasks(raw) {
   const { Tasks } = JSON.parse(raw.replace(/^\uFEFF/, ''))

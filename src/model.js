@@ -7,7 +7,22 @@ const SENSITIVE = /pass|pwd|\bpin\b|otp|bank|card|account|secret|credential/i
 export const isHidden = (note) => note.raw.hidden ?? SENSITIVE.test(note.title)
 
 export const views = (notes) =>
-  toViews(notes).map((n) => ({ ...n, pinned: n.raw.pinned === true, tags: Array.isArray(n.raw.tags) ? n.raw.tags.map(String) : [] }))
+  toViews(notes).map((n) => ({ ...n, workspace: typeof n.raw.workspace === 'string' ? n.raw.workspace : '', pinned: n.raw.pinned === true, tags: Array.isArray(n.raw.tags) ? n.raw.tags.map(String) : [] }))
+
+// Every workspace: the ones created here plus any named on a note.
+export const workspaceNames = (book) =>
+  [...new Set([...(book.workspaces ?? []), ...book.notes.map((n) => n.workspace).filter((w) => typeof w === 'string' && w)])].sort((a, b) => a.localeCompare(b))
+
+export function renameWorkspace(book, from, to) {
+  return {
+    workspaces: [...new Set(workspaceNames(book).map((w) => (w === from ? to : w)).filter(Boolean))],
+    notes: book.notes.map((n) => {
+      if (n.workspace !== from) return n
+      const { workspace, ...rest } = n
+      return to ? { ...rest, workspace: to } : rest
+    }),
+  }
+}
 
 export const parseTags = (value) => [...new Set(value.split(/[,#]/).map((t) => t.trim().toLowerCase()).filter(Boolean))]
 
@@ -38,6 +53,7 @@ export function mergeBook(mine, theirs) {
   return {
     notes: mergeNotes(mine.notes, theirs.notes),
     tasks: [...mine.tasks, ...theirs.tasks.filter((t) => !have.has(t.id))],
+    workspaces: [...new Set([...(mine.workspaces ?? []), ...(theirs.workspaces ?? [])])],
   }
 }
 

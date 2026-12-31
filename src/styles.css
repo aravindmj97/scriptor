@@ -133,3 +133,12 @@ ul { list-style:none; margin:0; padding:2px; overflow:auto; flex:1; display:flex
 .listen :is(button, select) { padding:4px 10px; border-radius:99px; }
 .listen select { max-width:190px; }
 .toolbar .recording, .toolbar .recording:hover:not(:disabled) { background:#a8432f; border-color:#a8432f; color:#fff; }
+.peek { display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:var(--sage); border-radius:12px; padding:8px 14px; font-size:13px; }
+.peek button { padding:3px 12px; border-radius:99px; }
+.help { width:min(620px, 100%); max-height:calc(100dvh - 48px); overflow:auto; padding:22px 26px; }
+.help details { border-bottom:1px solid var(--line); padding:10px 0; }
+.help summary { cursor:pointer; font-weight:600; }
+.help ul { display:block; flex:none; padding:6px 0 2px 20px; list-style:disc; color:var(--muted); }
+.help li { margin:3px 0; }
+.spaces { width:min(520px, 100%); max-height:calc(100dvh - 48px); overflow:auto; padding:22px 26px; display:flex; flex-direction:column; gap:10px; }
+.toolbar select { padding:4px 8px; border-radius:9px; max-width:170px; }

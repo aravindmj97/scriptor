@@ -1,18 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { backupName, formatTime, parseBackup, parseTasks, toFile } from './parse.js'
+import { backupName, formatTime, isFullBackup, parseBackup, parseTasks, parseWorkspaces, toFile } from './parse.js'
 import { readNotebook, writeNotebook } from './notebook.js'
-import { mergeBook, views } from './model.js'
+import { mergeBook, renameWorkspace, views, workspaceNames } from './model.js'
 import { Icon } from './icons.jsx'
 import appIcon from '../build/icon.svg'
 import Editor from './Editor.jsx'
+import Help from './Help.jsx'
+import Workspaces from './Workspaces.jsx'
 import NotesView from './NotesView.jsx'
 import Palette from './Palette.jsx'
 import { Calendar, Home, Insights, Tasks } from './Views.jsx'
 
 const NAV = [['home', 'Home'], ['notes', 'Notes'], ['calendar', 'Calendar'], ['tasks', 'Tasks'], ['insights', 'Insights']]
 const MINE = 'My notes'
+const ALL = 'all:'
+const MANAGE = 'manage:'
 
-const readFile = (raw) => ({ notes: parseBackup(raw).map((n) => n.raw), tasks: parseTasks(raw) })
+const readFile = (raw) => ({ notes: parseBackup(raw).map((n) => n.raw), tasks: parseTasks(raw), workspaces: parseWorkspaces(raw) })
 
 export default function App() {
   const [files, setFiles] = useState([])
@@ -22,6 +26,10 @@ export default function App() {
   const [selected, setSelected] = useState(null)
   const [editing, setEditing] = useState(null) // { id } or { template }
   const [palette, setPalette] = useState(false)
+  const [help, setHelp] = useState(false)
+  const [space, setSpace] = useState(() => localStorage.getItem('workspace') ?? '') // '' shows all notes
+  const [managing, setManaging] = useState(false)
+  const [choosing, setChoosing] = useState(false) // what to back up
   const [toast, setToast] = useState(null) // { text, undo }
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   const picker = useRef(null)
@@ -65,11 +73,12 @@ export default function App() {
       const names = await refreshFiles().catch(() => [])
       let stored = await readNotebook()
       if (!stored) {
-        stored = { notes: [], tasks: [], dirty: false }
-        if (names[0]) Object.assign(stored, readFile(await (await fetch(`/__backups/${encodeURIComponent(names[0])}`)).text()))
+        stored = { notes: [], tasks: [], workspaces: [], dirty: false }
+        const seed = names.find(isFullBackup) ?? names[0]
+        if (seed) Object.assign(stored, readFile(await (await fetch(`/__backups/${encodeURIComponent(seed)}`)).text()))
         await writeNotebook(stored)
       }
-      book.current = { tasks: [], ...stored }
+      book.current = { tasks: [], workspaces: [], ...stored }
       setMine(book.current)
     }
     start().catch((e) => say(`Could not open My notes: ${e.message}`))
@@ -83,9 +92,19 @@ export default function App() {
     setView(next)
     setSelected(null)
   }
-  const showMine = () => {
+  const spaces = mine ? workspaceNames(mine) : []
+  const openSpace = spaces.includes(space) ? space : ''
+  const showMine = (name = '') => {
     setBackup(null)
+    setSpace(name)
+    localStorage.setItem('workspace', name)
     go('home')
+  }
+  const pick = (value) => {
+    if (value === MANAGE) setManaging(true)
+    else if (value === ALL) showMine()
+    else if (value.startsWith('space:')) showMine(value.slice(6))
+    else openLocal(value)
   }
 
   const load = (name, raw) => {
@@ -119,6 +138,10 @@ export default function App() {
       setSelected(null)
       say(deleted ? 'Moved to Trash' : 'Restored', () => patch(id, { isDeleted: deleted ? 0 : 1 }))
     },
+    move: async (id, workspace) => {
+      await patch(id, { workspace })
+      say(workspace ? `Moved to ${workspace}` : 'Removed from its workspace')
+    },
     duplicate: async (id) => {
       const source = book.current.notes[id]
       const notes = [...book.current.notes, { ...source, title: `${source.title} (copy)`, timeStamp: formatTime(new Date()), pinned: false }]
@@ -129,7 +152,7 @@ export default function App() {
   const save = async (fields) => {
     const { id } = editing
     const old = book.current.notes[id]
-    const entry = { ...old, ...fields, timeStamp: formatTime(new Date()), isDeleted: 0 }
+    const entry = { ...(old ?? (openSpace && { workspace: openSpace })), ...fields, timeStamp: formatTime(new Date()), isDeleted: 0 }
     const notes = old ? book.current.notes.map((n, i) => (i === id ? entry : n)) : [...book.current.notes, entry]
     if (await commit({ notes })) {
       open(old ? id : notes.length - 1)
@@ -137,22 +160,33 @@ export default function App() {
     }
   }
 
-  const backUp = async () => {
+  // Writes everything, or one workspace's notes, to a new file.
+  const writeBackup = async (workspace = '') => {
+    setChoosing(false)
     const saved = book.current
-    if (!saved) return
-    const name = backupName(new Date())
-    const res = await fetch(`/__backups/${encodeURIComponent(name)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: toFile(saved.notes, saved.tasks) })
+    const name = backupName(new Date(), workspace)
+    const content = workspace
+      ? toFile(saved.notes.filter((n) => n.workspace === workspace), [], [workspace])
+      : toFile(saved.notes, saved.tasks, workspaceNames(saved))
+    const res = await fetch(`/__backups/${encodeURIComponent(name)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: content })
     if (!res.ok) return say('Could not write the backup file. Wait a second and try again.')
-    if (book.current === saved) await commit({}, false)
+    if (!workspace && book.current === saved) await commit({}, false)
     await refreshFiles()
     say(`Saved ${name}`)
+  }
+
+  const backUp = () => {
+    if (!book.current) return
+    if (workspaceNames(book.current).length) setChoosing(true)
+    else writeBackup()
   }
 
   const importBackup = async () => {
     const merged = mergeBook(book.current, backup)
     const added = merged.notes.length - book.current.notes.length
     const tasks = merged.tasks.length - book.current.tasks.length
-    if ((added || tasks) && !(await commit(merged))) return
+    const folders = workspaceNames(merged).length - workspaceNames(book.current).length
+    if ((added || tasks || folders) && !(await commit(merged))) return
     showMine()
     say(added || tasks ? `Added ${added} notes and ${tasks} tasks` : 'My notes already has all of these')
   }
@@ -161,7 +195,7 @@ export default function App() {
     const onKey = (e) => {
       if (!(e.metaKey || e.ctrlKey) || editing) return
       const key = e.key.toLowerCase()
-      const run = key === 'k' ? () => setPalette((p) => !p) : key === 'n' ? () => newNote() : key === 'b' ? backUp : NAV[Number(key) - 1] ? () => go(NAV[Number(key) - 1][0]) : null
+      const run = key === '/' ? () => setHelp((h) => !h) : key === 'k' ? () => setPalette((p) => !p) : key === 'n' ? () => newNote() : key === 'b' ? backUp : NAV[Number(key) - 1] ? () => go(NAV[Number(key) - 1][0]) : null
       if (!run) return
       e.preventDefault()
       run()
@@ -171,7 +205,10 @@ export default function App() {
   })
 
   const current = backup ?? mine
-  const notes = useMemo(() => views(current?.notes ?? []), [current?.notes])
+  const notes = useMemo(() => {
+    const all = views(current?.notes ?? [])
+    return !backup && openSpace ? all.filter((n) => n.workspace === openSpace) : all
+  }, [current?.notes, backup, openSpace])
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
   const commands = palette
@@ -179,6 +216,9 @@ export default function App() {
         { key: 'new', label: 'New note', kind: '⌘N', run: () => newNote() },
         { key: 'journal', label: 'New journal entry', kind: 'action', run: () => newNote('Journal') },
         { key: 'backup', label: 'Back up My notes', kind: '⌘B', run: backUp },
+        { key: 'spaces', label: 'Manage workspaces', kind: 'action', run: () => setManaging(true) },
+        ...['', ...spaces].map((w) => ({ key: `space:${w}`, label: w ? `Open workspace ${w}` : 'Show all notes', kind: 'workspace', run: () => showMine(w) })),
+        { key: 'help', label: 'How to use Scriptor', kind: 'help', run: () => setHelp(true) },
         { key: 'theme', label: 'Switch light / dark', kind: 'action', run: toggleTheme },
         ...NAV.map(([key, label], i) => ({ key, label: `Go to ${label}`, kind: `⌘${i + 1}`, run: () => go(key) })),
         ...notes.filter((n) => !n.deleted).map((n) => ({ key: `note${n.id}`, label: n.title, kind: 'note', run: () => open(n.id) })),
@@ -205,7 +245,11 @@ export default function App() {
             <span>{label}</span>
           </button>
         ))}
-        <button className="end" onClick={toggleTheme} title="Light / dark">
+        <button className="end" onClick={() => setHelp(true)} title="Help">
+          <Icon name="help" />
+          <span>Help</span>
+        </button>
+        <button onClick={toggleTheme} title="Light / dark">
           <Icon name="moon" />
           <span>Theme</span>
         </button>
@@ -214,14 +258,23 @@ export default function App() {
       <div className="main">
         <header>
           <h1 className="wordmark">Scriptor</h1>
-          <select aria-label="Notes to show" value={!backup ? MINE : files.includes(backup.name) ? backup.name : 'other'} onChange={(e) => (e.target.value === MINE ? showMine() : openLocal(e.target.value))}>
-            <option value={MINE}>{MINE}</option>
+          <select
+            aria-label="Workspace or backup"
+            value={!backup ? (openSpace ? `space:${openSpace}` : ALL) : files.includes(backup.name) ? backup.name : 'other'}
+            onChange={(e) => pick(e.target.value)}
+          >
+            <optgroup label="Workspaces">
+              <option value={ALL}>All notes</option>
+              {spaces.map((w) => <option key={w} value={`space:${w}`}>{w}</option>)}
+              <option value={MANAGE}>＋ New or manage…</option>
+            </optgroup>
             {backup && !files.includes(backup.name) && <option value="other">{backup.name}</option>}
             <optgroup label="Backup files (read only)">
               {files.map((f) => <option key={f}>{f}</option>)}
             </optgroup>
           </select>
           <span className="grow" />
+          <button onClick={() => setHelp(true)} aria-label="Help for this screen" title="Help for this screen">?</button>
           <button onClick={() => setPalette(true)}><Icon name="search" /> ⌘K</button>
           <button onClick={() => picker.current.click()}><Icon name="folder" /> Open</button>
           {backup ? (
@@ -247,9 +300,9 @@ export default function App() {
           ) : shown === 'home' ? (
             <Home notes={notes} tasks={mine.tasks} dirty={mine.dirty} onTasks={(tasks) => commit({ tasks })} onOpen={open} onNew={newNote} onBackUp={backUp} go={go} />
           ) : shown === 'notes' ? (
-            <NotesView key={backup?.name ?? MINE} notes={notes} readOnly={!!backup} selected={selected} onSelect={setSelected} actions={actions} searchRef={searchRef} />
+            <NotesView key={backup?.name ?? `${MINE}/${openSpace}`} notes={notes} spaces={spaces} readOnly={!!backup} selected={selected} onSelect={setSelected} actions={actions} searchRef={searchRef} />
           ) : shown === 'calendar' ? (
-            <Calendar key={backup?.name ?? MINE} notes={notes} onOpen={open} />
+            <Calendar key={backup?.name ?? `${MINE}/${openSpace}`} notes={notes} onOpen={open} />
           ) : shown === 'tasks' ? (
             <div className="page narrow">
               <h2>Tasks</h2>
@@ -267,6 +320,45 @@ export default function App() {
         </button>
       )}
       {editing && <Editor note={editing.id === undefined ? null : views(mine.notes)[editing.id]} template={editing.template} onSave={save} onCancel={() => setEditing(null)} />}
+      {managing && mine && (
+        <Workspaces
+          names={spaces}
+          counts={views(mine.notes).reduce((c, n) => (n.deleted ? c : { ...c, [n.workspace]: (c[n.workspace] ?? 0) + 1 }), {})}
+          onCreate={async (name) => {
+            await commit({ workspaces: [...spaces, name] })
+            setManaging(false)
+            showMine(name)
+          }}
+          onRename={async (from, to) => {
+            await commit(renameWorkspace(book.current, from, to))
+            if (space === from) showMine(to)
+          }}
+          onRemove={async (name) => {
+            await commit(renameWorkspace(book.current, name, ''))
+            if (space === name) showMine()
+          }}
+          onClose={() => setManaging(false)}
+        />
+      )}
+      {choosing && (
+        <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && setChoosing(false)} onKeyDown={(e) => e.key === 'Escape' && setChoosing(false)}>
+          <div className="sheet spaces" role="dialog" aria-label="Back up">
+            <h2>What should be backed up?</h2>
+            <button autoFocus className="primary" onClick={() => writeBackup()}>
+              Everything: all notes and tasks
+            </button>
+            {spaces.map((w) => (
+              <button key={w} onClick={() => writeBackup(w)}>
+                Only the “{w}” workspace
+              </button>
+            ))}
+            <button className="ghost" onClick={() => setChoosing(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {help && <Help topic={editing ? 'write' : shown} onClose={() => setHelp(false)} />}
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
       {toast && (
         <div className="toast" role="status">

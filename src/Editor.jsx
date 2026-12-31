@@ -96,6 +96,7 @@ export default function Editor({ note, template, onSave, onCancel }) {
           <button onMouseDown={format('insertUnorderedList')}>• List</button>
           <button onMouseDown={format('insertOrderedList')}>1. List</button>
           <Dictate onText={insert} onBusy={setDictating} />
+          <span className="hint">Dictate: speak, then press Stop. {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
         </div>
         <div
           ref={body}

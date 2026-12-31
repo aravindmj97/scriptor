@@ -22,7 +22,7 @@ function snippet(text, query) {
   return at > 40 ? '…' + text.slice(at - 30, at + 100) : text.slice(0, 130)
 }
 
-export default function NotesView({ notes, readOnly, selected, onSelect, actions, searchRef }) {
+export default function NotesView({ notes, spaces, readOnly, selected, onSelect, actions, searchRef }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('newest')
   const [filter, setFilter] = useState('all') // all | pinned | trash | #tag
@@ -118,7 +118,7 @@ export default function NotesView({ notes, readOnly, selected, onSelect, actions
                   {n.pinned && <Icon name="pin" />}
                   <Highlight text={n.title} query={query} />
                 </strong>
-                <span className="snippet">{isHidden(n) ? '•••••• hidden' : <Highlight text={snippet(n.text, query)} query={query} />}</span>
+                <span className="snippet">{isHidden(n) && revealed !== n.id ? '•••••• hidden' : <Highlight text={snippet(n.text, query)} query={query} />}</span>
                 <time>{day(n)}</time>
               </button>
             </li>
@@ -140,8 +140,14 @@ export default function NotesView({ notes, readOnly, selected, onSelect, actions
                 <>
                   <button onClick={() => actions.edit(note.id)} disabled={masked}>Edit</button>
                   <button onClick={() => actions.patch(note.id, { pinned: !note.pinned })}>{note.pinned ? 'Unpin' : 'Pin'}</button>
-                  <button onClick={() => (actions.patch(note.id, { hidden: !isHidden(note) }), setRevealed(null))}>{isHidden(note) ? 'Unhide' : 'Hide'}</button>
+                  <button onClick={() => (actions.patch(note.id, { hidden: !isHidden(note) }), setRevealed(null))}>{isHidden(note) ? 'Never hide' : 'Always hide'}</button>
                   <button onClick={() => actions.duplicate(note.id)}>Duplicate</button>
+                  {spaces.length > 0 && (
+                    <select aria-label="Move to workspace" value={note.workspace} onChange={(e) => actions.move(note.id, e.target.value)}>
+                      <option value="">No workspace</option>
+                      {spaces.map((w) => <option key={w}>{w}</option>)}
+                    </select>
+                  )}
                 </>
               )}
               {!readOnly && <button onClick={() => actions.trash(note.id, !note.deleted)}>{note.deleted ? 'Restore' : 'Trash'}</button>}
@@ -154,6 +160,12 @@ export default function NotesView({ notes, readOnly, selected, onSelect, actions
               {note.deleted && ' · in Trash'}
               {note.tags.map((t) => <span key={t} className="tag">#{t}</span>)}
             </p>
+            {!masked && isHidden(note) && (
+              <p className="peek">
+                Shown until you open another note.
+                <button onClick={() => setRevealed(null)}>Hide again</button>
+              </p>
+            )}
             {!masked && <ReadAloud key={`${note.id}:${note.body.length}`} getText={() => `${note.title}.\n${body.current.innerText}`} />}
             <div className="mask">
               <div ref={body} className={`body${masked ? ' blurred' : ''}${/<\w+/.test(note.body) ? '' : ' plain'}`} inert={masked} dangerouslySetInnerHTML={{ __html: html }} />

@@ -5,7 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
 import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
-import { parseTasks } from '../src/parse.js'
+import { isFullBackup, parseTasks, parseWorkspaces } from '../src/parse.js'
+import { renameWorkspace, workspaceNames } from '../src/model.js'
 import { listBackups, saveBackup } from '../electron/backups.js'
 
 test('parses timestamps, including 12 AM and PM', () => {
@@ -58,4 +59,23 @@ test('tasks, tags, pins and masking', () => {
   assert.deepEqual([stats([v]).words, stats([v]).pinned], [2, 1])
   const merged = mergeBook({ notes: [note], tasks: [task] }, { notes: [note], tasks: [task, { ...task, id: 'b' }] })
   assert.deepEqual([merged.notes.length, merged.tasks.length], [1, 2])
+})
+
+test('workspaces survive a backup, and removing one keeps its notes', () => {
+  const note = { title: 't', body: '', timeStamp: '', isDeleted: 0, workspace: 'College' }
+  const file = toFile([note], [], ['College', 'Home'])
+  assert.deepEqual(parseWorkspaces(file), ['College', 'Home'])
+  assert.deepEqual(parseWorkspaces(toFile([note])), [])
+  const book = { notes: [note], workspaces: ['Home'] }
+  assert.deepEqual(workspaceNames(book), ['College', 'Home'])
+  assert.deepEqual(renameWorkspace(book, 'College', 'Uni').notes[0].workspace, 'Uni')
+  const removed = renameWorkspace(book, 'College', '')
+  assert.deepEqual([removed.notes.length, 'workspace' in removed.notes[0], removed.workspaces], [1, false, ['Home']])
+})
+
+test('workspace backups are named apart and accepted as backups', () => {
+  const name = backupName(new Date(2026, 11, 31, 10, 0, 0), 'Uni/Work')
+  assert.equal(name, 'Scriptor_Backup -2026-12-31_10-00-00 (Uni-Work).txt')
+  assert.equal(isFullBackup(name), false)
+  assert.equal(isFullBackup(backupName(new Date())), true)
 })

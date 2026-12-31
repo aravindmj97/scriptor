@@ -32,7 +32,9 @@ No account, no server, and nothing to download while you use it.
 ## Features
 
 - Home, Notes, Calendar, Tasks and Insights screens, light and dark
+- Workspaces (folders) for grouping notes, plus tags
 - Rich text notes with templates, tags, pins, Trash with undo and Markdown export
+- Built-in **Help** guide (`⌘/` / `Ctrl+/`)
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)
 - **Dictate**: speech to text in English (Whisper)
@@ -52,7 +54,8 @@ Installers are attached to the draft releases of this repository.
 ## Notes and backups
 
 **My notes** is a database inside the app, filled from the newest backup on first run.
-**Back up** writes a new `Scriptor_Backup` file and never overwrites an older one. Backups
+**Back up** writes a new `Scriptor_Backup` file, of everything or of one workspace, and
+never overwrites an older one. Backups
 live in `Documents/Scriptor`, or, on the machine that built the app, in a `Scriptor Notes`
 folder beside the project. They are plain, unencrypted text: keep them out of git.
 Tasks, pins and tags are saved as extra fields; older backups load unchanged.
