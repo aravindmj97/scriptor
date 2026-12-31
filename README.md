@@ -1,7 +1,33 @@
+<div align="center">
+
+<img src="docs/icon.png" width="128" alt="Scriptor icon">
+
 # Scriptor
 
-A private, offline notebook for macOS, Windows and Linux that reads and writes Scriptor
-note backups. No account, no server, and nothing to download while you use it.
+**Small notes, big ideas.**
+
+A private, offline notebook for macOS, Windows and Linux that reads and writes Scriptor backups.<br>
+No account, no server, and nothing to download while you use it.
+
+`Offline` · `Natural read-aloud` · `Dictation` · `Light and dark`
+
+<img src="docs/home.png" width="880" alt="Home screen with a forest banner, pinned notes and tasks">
+
+</div>
+
+## A quick tour
+
+| Read and listen | Write and dictate |
+| :---: | :---: |
+| <img src="docs/notes.png" alt="Notes list and reader with a Listen button"> | <img src="docs/editor.png" alt="Note editor with formatting and Dictate"> |
+| **Calendar** | **Insights** |
+| <img src="docs/calendar.png" alt="Month calendar marking days with notes"> | <img src="docs/insights.png" alt="Insights with counts and a chart by year"> |
+
+<div align="center">
+<img src="docs/dark.png" width="880" alt="Home screen in dark mode">
+</div>
+
+<sub>Screenshots use made-up sample notes.</sub>
 
 ## Features
 
