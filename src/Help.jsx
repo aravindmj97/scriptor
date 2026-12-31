@@ -1,3 +1,25 @@
+import { useEffect, useState } from 'react'
+
+export const REPO = 'https://github.com/aravindmj97/scriptor'
+
+// Loaded as a whole file, which the app's own protocol serves reliably to the player.
+function Tour() {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let url
+    let gone = false
+    fetch('/tour.mp4')
+      .then((r) => (r.ok ? r.blob() : Promise.reject()))
+      .then((blob) => !gone && setSrc((url = URL.createObjectURL(blob))))
+      .catch(() => {})
+    return () => {
+      gone = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [])
+  return src ? <video className="tour" src={src} controls preload="metadata" aria-label="A short tour of Scriptor" /> : null
+}
+
 const MOD = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'
 
 const SECTIONS = {
@@ -6,12 +28,12 @@ const SECTIONS = {
   notes: ['Notes', ['Search, or filter by Pinned, Trash or a #tag.', 'Listen reads the note aloud. Choose a voice and speed beside it.', 'Focus hides the list. A− and A+ change the text size.', 'Copy, Export (PDF, web page or Markdown), Edit, Pin, Duplicate and Trash are above the note.', 'Edit a note to give it a theme: a border colour and one of 14 header pictures.', 'Your own header picture must be landscape, at least 1200 × 300, between 3:1 and 5:1. Ideal size 1600 × 400.']],
   write: ['Writing and dictation', ['Press + to start a note. Add tags separated by commas.', 'Select text to make it bold, a heading, a quote, coloured or highlighted, or to change its font.', 'Font → Import a font adds a .ttf, .otf or .woff file. Imported fonts stay on this computer.', 'Dictate: press it, speak in English, then Stop recording. The words appear at your cursor.', 'Speak the whole note: say “Keep the title as Trip. Description: book tickets. Next point, pack bags. Tag it travel.” Check it, then Save.', 'Spoken layout words: new line, new paragraph, next point. It writes what you say; it does not compose text for you.', `${MOD}S saves. Cancel asks before dropping changes.`]],
   hidden: ['Hidden notes', ['Titles such as “Pass” or “Bank” are masked automatically.', 'Reveal shows a note until you open another, or press Hide again.', 'Never hide switches masking off for that note. Always hide switches it on.', 'Hiding only covers the screen. It is not encryption.']],
-  quick: ['Quick note from anywhere', [navigator.userAgent.includes('Mac') ? 'Press Control + Option in any app to open a small note window. Turn it on from the menu bar icon and allow Scriptor under Accessibility. Control + Option + N works without that.' : 'Double-tap Ctrl in any app to open a small note window. Ctrl + Alt + N works too.', 'Type, or press Speak and say the title and content. Save note adds it to Scriptor.', 'Closing Scriptor’s window keeps it in the menu bar or tray so the shortcut works. Quit, or switch that off, from the menu there.']],
+  quick: ['Quick note from anywhere', [navigator.userAgent.includes('Mac') ? 'Press ⌃ Control + ⌥ Option in any app to open a small note window. Turn it on from the menu bar icon and allow Scriptor under Accessibility. ⌃ + ⌥ + N works without that.' : 'Double-tap Ctrl in any app to open a small note window. Ctrl + Alt + N works too.', 'Type, or press Speak and say the title and content. Save note adds it to Scriptor.', 'Closing Scriptor’s window keeps it in the menu bar or tray so the shortcut works. Quit, or switch that off, from the menu there.']],
   calendar: ['Calendar', ['A dot marks days with notes. Pick a day to see them.', 'Notes appear on the day they were last saved.']],
   tasks: ['Tasks', ['Type a task, add a due date if you like, and press +.', 'Tick it when done, or press × to remove it.']],
   insights: ['Insights', ['Counts of notes, words, pins and tags, notes by year, and your longest notes.']],
   backup: ['Backups', ['Your notes are saved inside the app as you go.', 'Back up writes a new dated file to your notes folder. It never overwrites an old one.', 'With workspaces, choose Everything or just one workspace. Tasks are only in the full backup.', 'Pick an older backup in the top menu, or use Open, to read it. Add to My notes copies over what you don’t have.', 'Backup files are plain text, so keep them somewhere private.']],
-  keys: ['Shortcuts', [`${MOD}K quick search · ${MOD}N new note · ${MOD}B back up`, `${MOD}1 to ${MOD}5 switch screens · ${MOD}/ help`, '/ search notes · up and down arrows move between notes']],
+  keys: ['Shortcuts', [...(MOD === '⌘' ? ['⌘ Command · ⌃ Control · ⌥ Option. Quick note: ⌃ + ⌥'] : []), `${MOD}K quick search · ${MOD}N new note · ${MOD}B back up`, `${MOD}1 to ${MOD}5 switch screens · ${MOD}/ help`, '/ search notes · up and down arrows move between notes']],
 }
 
 export default function Help({ topic, onClose }) {
@@ -23,6 +45,13 @@ export default function Help({ topic, onClose }) {
           <h2>How to use Scriptor</h2>
           <button autoFocus onClick={onClose}>Close</button>
         </div>
+        <Tour />
+        <p className="open-source">
+          Scriptor is free and open source (MIT). Read the code, report a problem or contribute on{' '}
+          <a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a> ·{' '}
+          <a href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">Issues</a> ·{' '}
+          <a href={`${REPO}/releases`} target="_blank" rel="noopener noreferrer">Downloads</a>
+        </p>
         {Object.entries(SECTIONS).map(([key, [title, lines]]) => (
           <details key={key} open={key === open}>
             <summary>{title}</summary>

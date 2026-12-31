@@ -15,19 +15,24 @@ No account, no server, and nothing to download while you use it.
 
 </div>
 
-## A quick tour
-
-| Read and listen | Write and dictate |
-| :---: | :---: |
-| <img src="docs/notes.png" alt="Notes list and reader with a Listen button"> | <img src="docs/editor.png" alt="Note editor with formatting and Dictate"> |
-| **Calendar** | **Insights** |
-| <img src="docs/calendar.png" alt="Month calendar marking days with notes"> | <img src="docs/insights.png" alt="Insights with counts and a chart by year"> |
+## Watch the tour
 
 <div align="center">
-<img src="docs/dark.png" width="880" alt="Home screen in dark mode">
+<a href="public/tour.mp4"><img src="docs/home.png" width="720" alt="Play the 41 second tour"></a><br>
+<a href="public/tour.mp4"><b>▶ Play the 41-second tour</b></a> (also inside the app, under Help)
 </div>
 
-<sub>Screenshots use made-up sample notes.</sub>
+## A quick look
+
+| Notes with their own themes | Editor, header pictures and speech |
+| :---: | :---: |
+| <img src="docs/notes.png" alt="A note with a forest header and its title on top"> | <img src="docs/editor.png" alt="Editor with colours, header pictures, fonts and dictation"> |
+| **Calendar** | **Insights** |
+| <img src="docs/calendar.png" alt="Month calendar marking days with notes"> | <img src="docs/insights.png" alt="Insights with counts and a chart by year"> |
+| **Quick note, from anywhere** | **Dark mode** |
+| <img src="docs/quick-note.png" alt="Small quick note window"> | <img src="docs/dark.png" alt="Home screen in dark mode"> |
+
+<sub>Screenshots and video use made-up sample notes.</sub>
 
 ## Features
 
@@ -42,7 +47,7 @@ No account, no server, and nothing to download while you use it.
 - **Listen**: notes read aloud in a natural voice (Kokoro)
 - **Dictate**: speech to text in English (Whisper)
 - **Speak the whole note**: say the title, content and tags in one go
-- **Quick note** from anywhere: `Control+Option` on Mac, double-tap `Ctrl` on Windows and Linux
+- **Quick note** from anywhere: `⌃ Control + ⌥ Option` on Mac, double-tap `Ctrl` on Windows and Linux
   (or add `N`: `Control+Option+N`, `Ctrl+Alt+N`). On Mac the two-key version needs Scriptor
   allowed under Accessibility; it watches for those keys only and records nothing.
   Closing the window keeps Scriptor in the menu bar or tray (this can be switched off).
@@ -91,3 +96,10 @@ three installers and attaches them to a draft release.
 
 Keys: `⌘/Ctrl` + `K` search, `N` new note, `S` save, `B` back up, `1`–`5` screens;
 `/` searches the note list.
+
+## Licence
+
+Scriptor's own code is [MIT](LICENSE). The installers also bundle other projects under their
+own terms, including eSpeak NG (GPL-3.0, used to pronounce words for read-aloud) and
+libuiohook (LGPL-3.0, the modifier-key shortcut), so a redistributed installer must follow
+those licences too. Voice models: Kokoro (Apache-2.0) and Whisper (MIT).
