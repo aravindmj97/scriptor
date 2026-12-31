@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { listBackups, saveBackup } from './backups.js'
+import { speakPhrase } from './speak.js'
 import { readSettings, startBackground, stopBackground } from './background.js'
 
 // No server or port: the app reads its own files through a private app:// scheme.
@@ -53,6 +54,7 @@ async function exportPdf(name, html) {
 async function handle(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname)
   if (pathname.startsWith('/__pdf/') && request.method === 'PUT') return Response.json({ saved: await exportPdf(pathname.slice('/__pdf/'.length), await request.text()) })
+  if (pathname === '/__speak' && request.method === 'PUT') return speakPhrase(request, root, models)
   if (pathname === '/__backups') return Response.json(listBackups(backupDir))
   if (pathname.startsWith('/__backups/')) {
     const name = pathname.slice('/__backups/'.length)

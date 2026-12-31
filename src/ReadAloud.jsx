@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { speak, VOICES } from './speech.js'
+import { speak, VOICES, warmVoice } from './speech.js'
 
-// Short pieces: the first one plays sooner and the voice pauses naturally between them.
+// Short phrases, cut at sentence ends and then commas, so the voice starts at once.
 export const phrases = (text) =>
   text
     .split(/\n+|(?<=[.!?])\s+/)
     .map((p) => p.replace(/[*_☐]+/g, ' ').trim())
-    .flatMap((p) => p.match(/.{1,280}(\s|$)|\S+?(\s|$)/g) ?? [])
+    .flatMap((p) => (p.length <= 90 ? [p] : p.split(/(?<=[,;:])\s+/)))
+    .flatMap((p) => p.match(/.{1,90}(\s|$)|\S+?(\s|$)/g) ?? [])
     .map((p) => p.trim())
     .filter((p) => /[\p{L}\p{N}]/u.test(p))
 
@@ -52,7 +53,7 @@ export default function ReadAloud({ getText }) {
   return (
     <div className="listen">
       {state === 'idle' ? (
-        <button onClick={play}>▶ Listen</button>
+        <button onClick={play} onPointerEnter={warmVoice} onFocus={warmVoice}>▶ Listen</button>
       ) : (
         <>
           <button onClick={pause} disabled={state === 'loading'}>
