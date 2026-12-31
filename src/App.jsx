@@ -213,6 +213,7 @@ export default function App() {
 
       <div className="main">
         <header>
+          <h1 className="wordmark">Scriptor</h1>
           <select aria-label="Notes to show" value={!backup ? MINE : files.includes(backup.name) ? backup.name : 'other'} onChange={(e) => (e.target.value === MINE ? showMine() : openLocal(e.target.value))}>
             <option value={MINE}>{MINE}</option>
             {backup && !files.includes(backup.name) && <option value="other">{backup.name}</option>}
