@@ -20,3 +20,5 @@ async function run(mode, action) {
 
 export const readNotebook = () => run('readonly', (s) => s.get('notebook'))
 export const writeNotebook = (value) => run('readwrite', (s) => s.put(value, 'notebook'))
+export const readFonts = () => run('readonly', (s) => s.get('fonts'))
+export const writeFonts = (value) => run('readwrite', (s) => s.put(value, 'fonts'))

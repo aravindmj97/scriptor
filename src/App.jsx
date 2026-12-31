@@ -7,6 +7,7 @@ import appIcon from '../build/icon.svg'
 import Editor from './Editor.jsx'
 import Help from './Help.jsx'
 import Workspaces from './Workspaces.jsx'
+import { loadFonts } from './fonts.js'
 import NotesView from './NotesView.jsx'
 import Palette from './Palette.jsx'
 import { Calendar, Home, Insights, Tasks } from './Views.jsx'
@@ -66,6 +67,11 @@ export default function App() {
     setFiles(names)
     return names
   }
+
+  // Imported fonts are needed to show notes that use them.
+  useEffect(() => {
+    loadFonts().catch(() => {})
+  }, [])
 
   // First run copies the newest backup into My notes; after that the database is the source.
   useEffect(() => {

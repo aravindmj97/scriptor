@@ -3,6 +3,7 @@ import { toHtml } from './parse.js'
 import { clean } from './sanitize.js'
 import { parseTags } from './model.js'
 import Dictate from './Dictate.jsx'
+import FormatBar from './FormatBar.jsx'
 
 export const TEMPLATES = {
   Blank: ['', ''],
@@ -33,7 +34,7 @@ export default function Editor({ note, template, onSave, onCancel }) {
     const selection = getSelection()
     if (selection.rangeCount && body.current.contains(selection.anchorNode)) caret.current = selection.getRangeAt(0).cloneRange()
   }
-  const insert = (text) => {
+  const restore = () => {
     body.current.focus()
     const range = caret.current && body.current.contains(caret.current.startContainer) ? caret.current : null
     const selection = getSelection()
@@ -43,6 +44,16 @@ export default function Editor({ note, template, onSave, onCancel }) {
       selection.selectAllChildren(body.current)
       selection.collapseToEnd()
     }
+  }
+  const apply = (command, value) => {
+    restore()
+    document.execCommand('styleWithCSS', false, true)
+    document.execCommand(command, false, value)
+    rememberCaret()
+    setDirty(true)
+  }
+  const insert = (text) => {
+    restore()
     document.execCommand('insertText', false, `${text} `)
     rememberCaret()
     setDirty(true)
@@ -69,12 +80,6 @@ export default function Editor({ note, template, onSave, onCancel }) {
     onSave({ title: title.trim(), body: html, tags: parseTags(tags) })
   }
   const cancel = () => (dirty && !asking ? setAsking(true) : onCancel())
-  const format = (command) => (e) => {
-    e.preventDefault() // keep the selection in the note
-    document.execCommand(command)
-    setDirty(true)
-  }
-
   return (
     <div
       className="overlay"
@@ -89,14 +94,10 @@ export default function Editor({ note, template, onSave, onCancel }) {
       <div className="sheet editor" role="dialog" aria-label="Note editor">
         <input autoFocus className="title-input" aria-label="Title" placeholder="Title" value={title} onChange={(e) => (setTitle(e.target.value), setDirty(true))} />
         <input aria-label="Tags" placeholder="Tags, separated by commas" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
-        <div className="toolbar">
-          <button onMouseDown={format('bold')}><b>B</b></button>
-          <button onMouseDown={format('italic')}><i>I</i></button>
-          <button onMouseDown={format('underline')}><u>U</u></button>
-          <button onMouseDown={format('insertUnorderedList')}>• List</button>
-          <button onMouseDown={format('insertOrderedList')}>1. List</button>
+        <FormatBar apply={apply} />
+        <div className="row">
           <Dictate onText={insert} onBusy={setDictating} />
-          <span className="hint">Dictate: speak, then press Stop. {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
+          <span className="hint">Select text, then style it. {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
         </div>
         <div
           ref={body}

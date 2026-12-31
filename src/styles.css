@@ -141,4 +141,13 @@ ul { list-style:none; margin:0; padding:2px; overflow:auto; flex:1; display:flex
 .help ul { display:block; flex:none; padding:6px 0 2px 20px; list-style:disc; color:var(--muted); }
 .help li { margin:3px 0; }
 .spaces { width:min(520px, 100%); max-height:calc(100dvh - 48px); overflow:auto; padding:22px 26px; display:flex; flex-direction:column; gap:10px; }
+.formats { align-items:center; }
+.formats button { min-width:30px; }
+.swatches { display:inline-flex; align-items:center; gap:4px; padding:0 4px; }
+.formats .swatch, .formats .swatch:hover:not(:disabled) { width:20px; min-width:20px; height:20px; padding:0; border-radius:50%; }
+.swatches input { width:26px; height:24px; padding:1px; border-radius:6px; cursor:pointer; }
+.body h2, .body h3 { margin:.6em 0 .3em; }
+.body h2 { font-size:1.45em; }
+.body h3 { font-size:1.2em; }
+.body blockquote { margin:.6em 0; padding:2px 14px; border-left:3px solid var(--muted); color:var(--muted); }
 .toolbar select { padding:4px 8px; border-radius:9px; max-width:170px; }

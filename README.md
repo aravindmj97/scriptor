@@ -33,6 +33,7 @@ No account, no server, and nothing to download while you use it.
 
 - Home, Notes, Calendar, Tasks and Insights screens, light and dark
 - Workspaces (folders) for grouping notes, plus tags
+- Headings, quotes, colours, highlights and your own imported fonts
 - Rich text notes with templates, tags, pins, Trash with undo and Markdown export
 - Built-in **Help** guide (`⌘/` / `Ctrl+/`)
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
@@ -69,6 +70,11 @@ Tasks, pins and tags are saved as extra fields; older backups load unchanged.
 
 `npm run dev` runs the interface in a browser (speech needs the desktop app).
 Set `SCRIPTOR_NOTES` to build against a different notes folder.
+
+## Roadmap
+
+- Cloud backup: optional and off by default, with backups encrypted before they leave the
+  computer. Not started.
 
 ## CI
 
