@@ -41,6 +41,12 @@ No account, no server, and nothing to download while you use it.
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)
 - **Dictate**: speech to text in English (Whisper)
+- **Speak the whole note**: say the title, content and tags in one go
+- **Quick note** from anywhere: `Control+Option` on Mac, double-tap `Ctrl` on Windows and Linux
+  (or add `N`: `Control+Option+N`, `Ctrl+Alt+N`). On Mac the two-key version needs Scriptor
+  allowed under Accessibility; it watches for those keys only and records nothing.
+  Closing the window keeps Scriptor in the menu bar or tray (this can be switched off).
+  Some Linux desktops (Wayland) do not allow global shortcuts
 - Both models run on your computer and are packed inside the installer
 - **Hide** masks sensitive notes on screen (not encryption)
 

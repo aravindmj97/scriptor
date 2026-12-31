@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { transcribe } from './speech.js'
 
 // Record, then turn the recording into text on this Mac.
-export default function Dictate({ onText, onBusy }) {
+export default function Dictate({ onText, onBusy, label = '🎙 Dictate' }) {
   const [state, setState] = useState('idle') // idle | recording | writing
   const [error, setError] = useState('')
   const recorder = useRef(null)
@@ -11,7 +11,11 @@ export default function Dictate({ onText, onBusy }) {
   const release = () => recorder.current?.stream.getTracks().forEach((t) => t.stop())
   useEffect(() => {
     alive.current = true
+    // Closing the window ends a recording; its words still arrive in the open note.
+    const finish = () => recorder.current?.state === 'recording' && recorder.current.stop()
+    addEventListener('scriptor-hide', finish)
     return () => {
+      removeEventListener('scriptor-hide', finish)
       alive.current = false
       release()
     }
@@ -58,7 +62,7 @@ export default function Dictate({ onText, onBusy }) {
         onMouseDown={(e) => e.preventDefault()}
         onClick={state === 'recording' ? () => recorder.current.stop() : start}
       >
-        {state === 'recording' ? '■ Stop recording' : state === 'writing' ? 'Writing it down…' : '🎙 Dictate'}
+        {state === 'recording' ? '■ Stop recording' : state === 'writing' ? 'Writing it down…' : label}
       </button>
       {error && <span className="hint" role="alert">{error}</span>}
     </>

@@ -3,6 +3,7 @@ import { toHtml } from './parse.js'
 import { clean } from './sanitize.js'
 import { parseTags } from './model.js'
 import Dictate from './Dictate.jsx'
+import { voiceNote } from './voicenote.js'
 import FormatBar from './FormatBar.jsx'
 import LookBar from './LookBar.jsx'
 import { lookOf, themeFrom } from './look.js'
@@ -76,6 +77,15 @@ export default function Editor({ note, template, onSave, onCancel }) {
     return () => removeEventListener('beforeunload', stop)
   }, [dirty])
 
+  // Fills the title, text and tags from one spoken instruction, for you to check before saving.
+  const speakNote = (text) => {
+    const spoken = voiceNote(text)
+    if (spoken.title) setTitle(spoken.title)
+    if (spoken.tags.length) setTags((t) => parseTags(`${t},${spoken.tags.join(',')}`).join(', '))
+    if (!body.current.innerText.trim()) body.current.innerHTML = ''
+    body.current.insertAdjacentHTML('beforeend', clean(spoken.html))
+    setDirty(true)
+  }
   const save = () => {
     if (dictating) return // wait for the words to arrive
     const html = clean(body.current.innerHTML)
@@ -101,7 +111,8 @@ export default function Editor({ note, template, onSave, onCancel }) {
         <FormatBar apply={apply} />
         <div className="row">
           <Dictate onText={insert} onBusy={setDictating} />
-          <span className="hint">Select text, then style it. {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
+          <Dictate label="✨ Speak the whole note" onText={speakNote} onBusy={setDictating} />
+          <span className="hint">Try “Title is Groceries. Description: milk, next point, eggs.” {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
         </div>
         <div
           ref={body}

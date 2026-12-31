@@ -90,6 +90,22 @@ export default function App() {
     start().catch((e) => say(`Could not open My notes: ${e.message}`))
   }, [say])
 
+  // Notes arriving from the quick note window.
+  useEffect(() => {
+    const channel = new BroadcastChannel('scriptor')
+    channel.onmessage = async ({ data }) => {
+      if (data.type !== 'add-note' || !book.current) return
+      const space = localStorage.getItem('workspace')
+      const inSpace = space && workspaceNames(book.current).includes(space)
+      const note = { ...(inSpace && { workspace: space }), ...data.note, timeStamp: formatTime(new Date()), isDeleted: 0 }
+      if (await commit({ notes: [...book.current.notes, note] })) {
+        channel.postMessage({ type: 'saved' })
+        say(`Added “${note.title}”`)
+      }
+    }
+    return () => channel.close()
+  }, [])
+
   const open = (id) => {
     setSelected(id)
     setView('notes')

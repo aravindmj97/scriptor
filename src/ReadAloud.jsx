@@ -19,7 +19,14 @@ export default function ReadAloud({ getText }) {
   const [error, setError] = useState('')
   const reading = useRef(null)
 
-  useEffect(() => () => reading.current?.stop(), [])
+  useEffect(() => {
+    const quiet = () => (reading.current?.stop(), setState('idle'))
+    addEventListener('scriptor-hide', quiet)
+    return () => {
+      removeEventListener('scriptor-hide', quiet)
+      reading.current?.stop()
+    }
+  }, [])
 
   const stop = () => {
     reading.current?.stop()

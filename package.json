@@ -32,7 +32,8 @@
     "files": [
       "dist/**",
       "electron/**",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "mac": {
       "identity": "-",
@@ -76,9 +77,26 @@
       "icon": "build/icon.png",
       "maintainer": "Scriptor <noreply@localhost>",
       "artifactName": "Scriptor-${version}-${arch}.${ext}"
+    },
+    "npmRebuild": false,
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libuuid1",
+        "libsecret-1-0"
+      ]
     }
   },
   "description": "A private, offline notebook for macOS, Windows and Linux that reads and writes Scriptor backups, with natural read-aloud and dictation",
   "author": "Scriptor",
-  "homepage": "https://github.com/aravindmj97/scriptor"
+  "homepage": "https://github.com/aravindmj97/scriptor",
+  "dependencies": {
+    "uiohook-napi": "^1.5.5"
+  }
 }

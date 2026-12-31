@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
 import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
+import { chordDetector } from '../electron/chord.js'
+import { voiceNote } from '../src/voicenote.js'
 import { BANNERS, lookOf, pictureProblem, themeFrom, toneOf } from '../src/look.js'
 import { isFullBackup, parseTasks, parseWorkspaces } from '../src/parse.js'
 import { renameWorkspace, workspaceNames } from '../src/model.js'
@@ -99,4 +101,45 @@ test('title colour follows how bright the picture is', () => {
   const fill = (r, g, b) => Array.from({ length: 40 }, () => [r, g, b, 255]).flat()
   assert.equal(toneOf(fill(251, 248, 238)), 'light')
   assert.equal(toneOf(fill(31, 37, 64)), 'dark')
+})
+
+test('a spoken instruction becomes a titled note', () => {
+  const note = voiceNote('Add a note. Keep the title as weekend plan. Description: book tickets. Next point, pack bags. Next point, call home. Tag it travel and family.')
+  assert.equal(note.title, 'Weekend plan')
+  assert.deepEqual(note.tags, ['travel', 'family'])
+  assert.equal(toPlain(note.html.split('<ul>')[0]), 'Book tickets')
+  assert.match(note.html, /<li>Pack bags<\/li><li>Call home\.?<\/li>/)
+  const plain = voiceNote('Remember to water the plants.')
+  assert.deepEqual([plain.title, toPlain(plain.html), plain.tags], ['', 'Remember to water the plants.', []])
+  assert.equal(voiceNote('The title is <b>x</b> and the description is <img>').html.includes('<img'), false)
+})
+
+test('modifier shortcuts fire only when pressed on their own', () => {
+  let time = 10000
+  let count = 0
+  const make = (platform) => chordDetector(platform, () => count++, () => time)
+  const press = (d, ...codes) => (codes.forEach((c) => d.keydown(c)), (time += 50), codes.forEach((c) => d.keyup(c)), (time += 50))
+  const mac = make('darwin')
+  press(mac, 29, 56)
+  assert.equal(count, 1)
+  press(mac, 29, 56, 49) // Control+Option+N belongs to the ordinary shortcut
+  press(mac, 29)
+  assert.equal(count, 1)
+  const win = make('win32')
+  press(win, 29)
+  press(win, 29)
+  assert.equal(count, 2)
+  press(win, 29, 46) // Ctrl+C
+  press(win, 29)
+  assert.equal(count, 2)
+  time += 1000
+  press(win, 29)
+  time += 1000
+  press(win, 29)
+  assert.equal(count, 2)
+})
+
+test('stray quote marks from speech recognition do not break the cues', () => {
+  const note = voiceNote('Keep the title as "Weekend Plan". " Description Book the tickets.')
+  assert.deepEqual([note.title, toPlain(note.html)], ['Weekend Plan', 'Book the tickets.'])
 })

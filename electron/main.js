@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { listBackups, saveBackup } from './backups.js'
+import { readSettings, startBackground, stopBackground } from './background.js'
 
 // No server or port: the app reads its own files through a private app:// scheme.
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
@@ -70,6 +71,58 @@ async function handle(request) {
   return serve(dist, pathname === '/' ? 'index.html' : pathname)
 }
 
+let mainWindow
+let quickWindow
+let quitting = false
+let settings
+
+const hidden = (win) => win.webContents.executeJavaScript("dispatchEvent(new Event('scriptor-hide'))").catch(() => {})
+
+// Links open in the default browser; a window itself never leaves the app.
+function guard(win) {
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url)
+    return { action: 'deny' }
+  })
+  win.webContents.on('will-navigate', (e) => e.preventDefault())
+}
+
+// Closing hides a window instead of destroying it, so the app stays ready.
+function hideOnClose(win, keep) {
+  win.on('close', (e) => {
+    if (quitting || !keep()) return
+    e.preventDefault()
+    hidden(win)
+    win.hide()
+  })
+}
+
+function show() {
+  if (!mainWindow || mainWindow.isDestroyed()) createWindow()
+  mainWindow.show()
+  mainWindow.focus()
+}
+
+function quickNote() {
+  if (!quickWindow || quickWindow.isDestroyed()) {
+    quickWindow = new BrowserWindow({
+      width: 480,
+      height: 420,
+      show: false,
+      alwaysOnTop: true,
+      fullscreenable: false,
+      maximizable: false,
+      ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : { autoHideMenuBar: true }),
+      backgroundColor: '#eeede6',
+    })
+    guard(quickWindow)
+    quickWindow.once('ready-to-show', () => quickWindow.show())
+    quickWindow.loadURL('app://scriptor/?quick')
+  } else quickWindow.show()
+  app.focus({ steal: true })
+  quickWindow.focus()
+}
+
 function createWindow() {
   const win = new BrowserWindow({
     width: 1200,
@@ -80,14 +133,14 @@ function createWindow() {
     ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 14, y: 18 } } : { autoHideMenuBar: true }),
     backgroundColor: '#eeede6',
   })
-  // Links open in the default browser; the window itself never leaves the app.
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^(https?|mailto):/i.test(url)) shell.openExternal(url)
-    return { action: 'deny' }
-  })
-  win.webContents.on('will-navigate', (e) => e.preventDefault())
+  mainWindow = win
+  guard(win)
+  hideOnClose(win, () => settings.background)
+  // With background mode off, closing the window quits the app.
+  win.on('closed', () => !quitting && app.quit())
   // The page blocks closing while a note is unsaved.
   win.webContents.on('will-prevent-unload', (e) => {
+    win.show()
     const choice = dialog.showMessageBoxSync(win, {
       type: 'warning',
       message: 'Discard the unsaved note?',
@@ -96,9 +149,13 @@ function createWindow() {
       cancelId: 0,
     })
     if (choice === 1) e.preventDefault()
+    else quitting = false
   })
   win.loadURL('app://scriptor/')
 }
+
+// A second launch just brings back the running app.
+if (!app.requestSingleInstanceLock()) app.exit()
 
 app.whenReady().then(() => {
   fs.mkdirSync(backupDir, { recursive: true })
@@ -108,8 +165,13 @@ app.whenReady().then(() => {
     permission === 'clipboard-sanitized-write' || (permission === 'media' && !(details.mediaTypes ?? [details.mediaType]).includes('video'))
   session.defaultSession.setPermissionRequestHandler((contents, permission, done, details) => done(contents.getURL().startsWith('app://') && allowed(permission, details)))
   session.defaultSession.setPermissionCheckHandler((_contents, permission, origin, details) => origin.startsWith('app://') && allowed(permission, details))
+  settings = readSettings()
   createWindow()
+  startBackground(settings, { show, quickNote })
 })
 
-// Closing the window quits the app completely.
+app.on('before-quit', () => (quitting = true))
+app.on('activate', () => app.isReady() && show())
+app.on('second-instance', show)
+app.on('will-quit', stopBackground)
 app.on('window-all-closed', () => app.quit())
