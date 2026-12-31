@@ -1,5 +1,5 @@
 // Keeps Scriptor available after its window is closed: menu bar icon and global shortcuts.
-import { app, dialog, globalShortcut, Menu, nativeImage, systemPreferences, Tray } from 'electron'
+import { app, globalShortcut, Menu, nativeImage, shell, systemPreferences, Tray } from 'electron'
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -24,6 +24,9 @@ let hook
 
 // macOS only lets an allowed app see keys pressed in other apps.
 const allowed = (ask) => !mac || systemPreferences.isTrustedAccessibilityClient(ask)
+
+// Privacy & Security → Accessibility, not the Accessibility page in the sidebar.
+const openSettings = () => shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility')
 
 function listen(quickNote) {
   if (hook || !allowed(false)) return !!hook
@@ -59,16 +62,14 @@ export function startBackground(settings, { show, quickNote }) {
           ? { label: `Also opens with ${CHORD}`, enabled: false }
           : {
               label: `Turn on ${CHORD}…`,
-              click: async () => {
-                if (allowed(true)) return menu()
-                await dialog.showMessageBox({
-                  message: 'Allow Scriptor under Accessibility',
-                  detail: 'Turn Scriptor on in System Settings → Privacy & Security → Accessibility. The shortcut starts working a few seconds later.',
-                })
+              click: () => {
+                if (allowed(true)) return menu() // asking also adds Scriptor to the list
+                openSettings()
                 const wait = setInterval(() => allowed(false) && (clearInterval(wait), menu()), 2000)
                 setTimeout(() => clearInterval(wait), 120000)
               },
             },
+        ...(mac ? [{ label: 'Accessibility Settings…', click: openSettings }] : []),
         { type: 'separator' },
         {
           label: 'Keep running when the window is closed',
