@@ -5,6 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
 import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
+import { BANNERS, lookOf, pictureProblem, themeFrom } from '../src/look.js'
 import { isFullBackup, parseTasks, parseWorkspaces } from '../src/parse.js'
 import { renameWorkspace, workspaceNames } from '../src/model.js'
 import { listBackups, saveBackup } from '../electron/backups.js'
@@ -78,4 +79,18 @@ test('workspace backups are named apart and accepted as backups', () => {
   assert.equal(name, 'Scriptor_Backup -2026-12-31_10-00-00 (Uni-Work).txt')
   assert.equal(isFullBackup(name), false)
   assert.equal(isFullBackup(backupName(new Date())), true)
+})
+
+test('a note theme accepts only known banners, hex colours and embedded pictures', () => {
+  const bad = lookOf({ colour: 'red;x:url(a)', banner: 'constructor-x', picture: 'https://example.com/a.png' })
+  assert.deepEqual([bad.colour, bad.banner, bad.header], ['', '', ''])
+  assert.equal(lookOf({ banner: 'forest' }).header.startsWith('data:image/svg+xml'), true)
+  assert.equal(themeFrom(bad), undefined)
+})
+
+test('header pictures must be wide landscape images', () => {
+  assert.equal(pictureProblem(1600, 400), '')
+  assert.equal(pictureProblem(3000, 1000), '')
+  for (const [w, h] of [[400, 1600], [800, 200], [1600, 1200], [3000, 500]]) assert.notEqual(pictureProblem(w, h), '')
+  assert.equal(Object.keys(BANNERS).length, 14)
 })

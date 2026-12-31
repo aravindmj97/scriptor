@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { clean } from './sanitize.js'
 import { isHidden, toMarkdown, words } from './model.js'
+import { lookOf } from './look.js'
+import { download, savePdf, toPage } from './export.js'
 import { day } from './format.js'
 import ReadAloud from './ReadAloud.jsx'
 
@@ -31,6 +33,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
   const [focus, setFocus] = useState(false)
   const [copied, setCopied] = useState(false)
   const body = useRef(null)
+  const [exportError, setExportError] = useState('')
 
   const tags = useMemo(() => [...new Set(notes.flatMap((n) => n.tags))].sort(), [notes])
   const list = useMemo(() => {
@@ -80,13 +83,18 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
     await navigator.clipboard.writeText(body.current.innerText)
     setCopied(true)
   }
-  const download = () => {
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([toMarkdown(note)], { type: 'text/markdown' }))
-    a.download = `${note.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'note'}.md`
-    a.click()
-    URL.revokeObjectURL(a.href)
+  const exportAs = async (kind) => {
+    const name = note.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'note'
+    setExportError('')
+    try {
+      if (kind === 'md') download(`${name}.md`, toMarkdown(note), 'text/markdown')
+      else if (kind === 'html') download(`${name}.html`, await toPage(note), 'text/html')
+      else await savePdf(`${name}.pdf`, await toPage(note))
+    } catch (e) {
+      setExportError(`Could not export: ${e.message}`)
+    }
   }
+  const look = note ? lookOf(note.raw.theme) : null
 
   return (
     <div className={focus ? 'notes focus' : 'notes'}>
@@ -129,13 +137,24 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
 
       <article className="reader">
         {note ? (
-          <div className="sheet" key={note.id} style={{ fontSize: size }}>
+          <div className="sheet" key={note.id} style={{ fontSize: size, ...(look.colour && { borderColor: look.colour, borderTopWidth: 6 }) }}>
+            {look.header && (
+              <div className="note-header">
+                <img src={look.header} alt="" />
+                <h2>{note.title}</h2>
+              </div>
+            )}
             <div className="toolbar end">
               <button onClick={() => setSize((s) => Math.max(13, s - 1))} aria-label="Smaller text">A−</button>
               <button onClick={() => setSize((s) => Math.min(28, s + 1))} aria-label="Larger text">A+</button>
               <button onClick={() => setFocus((f) => !f)}>{focus ? 'Show list' : 'Focus'}</button>
               <button onClick={copy} disabled={masked}>{copied ? 'Copied' : 'Copy'}</button>
-              <button onClick={download} disabled={masked}>Export</button>
+              <select aria-label="Export" value="" disabled={masked} onChange={(e) => exportAs(e.target.value)}>
+                <option value="" disabled>Export…</option>
+                <option value="pdf">PDF</option>
+                <option value="html">Web page (HTML)</option>
+                <option value="md">Markdown</option>
+              </select>
               {!readOnly && !note.deleted && (
                 <>
                   <button onClick={() => actions.edit(note.id)} disabled={masked}>Edit</button>
@@ -152,7 +171,8 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
               )}
               {!readOnly && <button onClick={() => actions.trash(note.id, !note.deleted)}>{note.deleted ? 'Restore' : 'Trash'}</button>}
             </div>
-            <h2>{note.title}</h2>
+            {exportError && <p className="hint" role="alert">{exportError}</p>}
+            {!look.header && <h2>{note.title}</h2>}
             <p className="meta">
               {day(note)}
               {note.date && `, ${note.date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`}

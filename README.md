@@ -34,7 +34,9 @@ No account, no server, and nothing to download while you use it.
 - Home, Notes, Calendar, Tasks and Insights screens, light and dark
 - Workspaces (folders) for grouping notes, plus tags
 - Headings, quotes, colours, highlights and your own imported fonts
-- Rich text notes with templates, tags, pins, Trash with undo and Markdown export
+- A theme per note: border colour and 14 header pictures, or your own (landscape, at least
+  1200 × 300, 3:1 to 5:1, ideally 1600 × 400)
+- Rich text notes with templates, tags, pins, Trash with undo and export to PDF, HTML or Markdown
 - Built-in **Help** guide (`⌘/` / `Ctrl+/`)
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)

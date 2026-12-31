@@ -4,6 +4,8 @@ import { clean } from './sanitize.js'
 import { parseTags } from './model.js'
 import Dictate from './Dictate.jsx'
 import FormatBar from './FormatBar.jsx'
+import LookBar from './LookBar.jsx'
+import { lookOf, themeFrom } from './look.js'
 
 export const TEMPLATES = {
   Blank: ['', ''],
@@ -24,6 +26,7 @@ export default function Editor({ note, template, onSave, onCancel }) {
   const [title, setTitle] = useState(start.title)
   const [tags, setTags] = useState(start.tags)
   const [dirty, setDirty] = useState(false)
+  const [look, setLook] = useState(() => lookOf(note?.raw.theme))
   const [asking, setAsking] = useState(false)
   const body = useRef(null)
   const [dictating, setDictating] = useState(false)
@@ -77,7 +80,7 @@ export default function Editor({ note, template, onSave, onCancel }) {
     if (dictating) return // wait for the words to arrive
     const html = clean(body.current.innerHTML)
     if (!title.trim() && !body.current.innerText.trim()) return onCancel()
-    onSave({ title: title.trim(), body: html, tags: parseTags(tags) })
+    onSave({ title: title.trim(), body: html, tags: parseTags(tags), theme: themeFrom(look) })
   }
   const cancel = () => (dirty && !asking ? setAsking(true) : onCancel())
   return (
@@ -91,9 +94,10 @@ export default function Editor({ note, template, onSave, onCancel }) {
         if (e.key === 'Escape') cancel()
       }}
     >
-      <div className="sheet editor" role="dialog" aria-label="Note editor">
+      <div className="sheet editor" role="dialog" aria-label="Note editor" style={look.colour ? { borderColor: look.colour, borderTopWidth: 6 } : undefined}>
         <input autoFocus className="title-input" aria-label="Title" placeholder="Title" value={title} onChange={(e) => (setTitle(e.target.value), setDirty(true))} />
         <input aria-label="Tags" placeholder="Tags, separated by commas" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
+        <LookBar look={look} onChange={(next) => (setLook(next), setDirty(true))} />
         <FormatBar apply={apply} />
         <div className="row">
           <Dictate onText={insert} onBusy={setDictating} />

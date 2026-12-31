@@ -31,8 +31,27 @@ async function serve(folder, relative) {
   return new Response(res.body, { status: res.status, headers })
 }
 
+// Prints a note's page to a PDF, in a hidden window that cannot run scripts.
+async function exportPdf(name, html) {
+  const folder = await fs.promises.mkdtemp(path.join(app.getPath('temp'), 'scriptor-'))
+  const page = path.join(folder, 'note.html')
+  const win = new BrowserWindow({ show: false, webPreferences: { javascript: false, partition: 'export' } })
+  try {
+    await fs.promises.writeFile(page, html, { mode: 0o600 })
+    await win.loadFile(page)
+    const pdf = await win.webContents.printToPDF({ printBackground: true, pageSize: 'A4' })
+    const { filePath } = await dialog.showSaveDialog({ defaultPath: path.join(app.getPath('documents'), path.basename(name)), filters: [{ name: 'PDF', extensions: ['pdf'] }] })
+    if (filePath) await fs.promises.writeFile(filePath, pdf)
+    return !!filePath
+  } finally {
+    win.destroy()
+    await fs.promises.rm(folder, { recursive: true, force: true })
+  }
+}
+
 async function handle(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname)
+  if (pathname.startsWith('/__pdf/') && request.method === 'PUT') return Response.json({ saved: await exportPdf(pathname.slice('/__pdf/'.length), await request.text()) })
   if (pathname === '/__backups') return Response.json(listBackups(backupDir))
   if (pathname.startsWith('/__backups/')) {
     const name = pathname.slice('/__backups/'.length)
