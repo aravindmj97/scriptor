@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons.jsx'
 import { clean } from './sanitize.js'
 import { isHidden, toMarkdown, words } from './model.js'
-import { lookOf } from './look.js'
+import { headerTone, lookOf } from './look.js'
 import { download, savePdf, toPage } from './export.js'
 import { day } from './format.js'
 import ReadAloud from './ReadAloud.jsx'
@@ -96,6 +96,15 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
   }
   const look = note ? lookOf(note.raw.theme) : null
 
+  const [tone, setTone] = useState('dark')
+  useEffect(() => {
+    let current = true
+    if (look?.header) headerTone(look.header).then((t) => current && setTone(t), () => current && setTone('dark'))
+    return () => {
+      current = false
+    }
+  }, [look?.header])
+
   return (
     <div className={focus ? 'notes focus' : 'notes'}>
       <section className="list">
@@ -139,7 +148,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
         {note ? (
           <div className="sheet" key={note.id} style={{ fontSize: size, ...(look.colour && { borderColor: look.colour, borderTopWidth: 6 }) }}>
             {look.header && (
-              <div className="note-header">
+              <div className={`note-header ${tone}`}>
                 <img src={look.header} alt="" />
                 <h2>{note.title}</h2>
               </div>

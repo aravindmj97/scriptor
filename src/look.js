@@ -49,6 +49,32 @@ export function lookOf(theme) {
 export const themeFrom = ({ colour, banner, picture }) =>
   colour || banner || picture ? { ...(colour && { colour }), ...(banner && { banner }), ...(picture && { picture }) } : undefined
 
+// 'light' if the pixels (RGBA) are bright enough to need dark text on them.
+export function toneOf(pixels) {
+  const linear = (v) => (v <= 10 ? v / 3294.6 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+  let sum = 0
+  for (let i = 0; i < pixels.length; i += 4) sum += 0.2126 * linear(pixels[i]) + 0.7152 * linear(pixels[i + 1]) + 0.0722 * linear(pixels[i + 2])
+  return sum / (pixels.length / 4) > 0.3 ? 'light' : 'dark'
+}
+
+const tones = new Map()
+
+// Looks only where the title sits: the lower left of the header.
+export async function headerTone(src) {
+  if (!tones.has(src)) {
+    const image = new Image()
+    image.src = src
+    await image.decode()
+    const canvas = document.createElement('canvas')
+    canvas.width = 80
+    canvas.height = 20
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    context.drawImage(image, 0, 0, 80, 20)
+    tones.set(src, toneOf(context.getImageData(0, 11, 48, 9).data))
+  }
+  return tones.get(src)
+}
+
 // Accepts only pictures that fit the rules, then trims to 4:1 and shrinks to 1600 × 400.
 export async function readPicture(file) {
   const bitmap = await createImageBitmap(file)

@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
 import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
-import { BANNERS, lookOf, pictureProblem, themeFrom } from '../src/look.js'
+import { BANNERS, lookOf, pictureProblem, themeFrom, toneOf } from '../src/look.js'
 import { isFullBackup, parseTasks, parseWorkspaces } from '../src/parse.js'
 import { renameWorkspace, workspaceNames } from '../src/model.js'
 import { listBackups, saveBackup } from '../electron/backups.js'
@@ -93,4 +93,10 @@ test('header pictures must be wide landscape images', () => {
   assert.equal(pictureProblem(3000, 1000), '')
   for (const [w, h] of [[400, 1600], [800, 200], [1600, 1200], [3000, 500]]) assert.notEqual(pictureProblem(w, h), '')
   assert.equal(Object.keys(BANNERS).length, 14)
+})
+
+test('title colour follows how bright the picture is', () => {
+  const fill = (r, g, b) => Array.from({ length: 40 }, () => [r, g, b, 255]).flat()
+  assert.equal(toneOf(fill(251, 248, 238)), 'light')
+  assert.equal(toneOf(fill(31, 37, 64)), 'dark')
 })

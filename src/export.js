@@ -1,6 +1,6 @@
 // Turns a note into a single self-contained web page, used for HTML and PDF export.
 import { readFonts } from './notebook.js'
-import { lookOf } from './look.js'
+import { headerTone, lookOf } from './look.js'
 import { clean } from './sanitize.js'
 import { day } from './format.js'
 
@@ -16,6 +16,7 @@ const base64 = (buffer) => {
 export async function toPage(note) {
   const body = clean(note.body)
   const look = lookOf(note.raw.theme)
+  const light = look.header && (await headerTone(look.header).catch(() => 'dark')) === 'light'
   // Imported fonts travel inside the file, but only the ones this note uses.
   const fonts = ((await readFonts().catch(() => [])) ?? [])
     .filter((f) => body.includes(f.name))
@@ -33,12 +34,14 @@ header{position:relative;aspect-ratio:4/1}
 header img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 header::after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 25%,rgba(10,14,10,.72))}
 header h1{position:absolute;z-index:1;left:32px;right:32px;bottom:14px;margin:0;color:#fff;line-height:1.25}
+header.light::after{background:linear-gradient(transparent 25%,rgba(255,253,246,.78))}
+header.light h1{color:#141a15}
 main{padding:8px 32px 28px;overflow-wrap:anywhere}
 h1{margin:20px 0 0}small{color:#6f756c}
 blockquote{margin:.6em 0;padding:2px 14px;border-left:3px solid #6f756c;color:#6f756c}
 .plain{white-space:pre-wrap}
 </style></head><body><article>
-${look.header ? `<header><img alt="" src="${look.header}"><h1>${escape(note.title)}</h1></header>` : ''}
+${look.header ? `<header class="${light ? 'light' : 'dark'}"><img alt="" src="${look.header}"><h1>${escape(note.title)}</h1></header>` : ''}
 <main>${look.header ? '' : `<h1>${escape(note.title)}</h1>`}<small>${escape(day(note))}</small>
 <div class="${/<\w+/.test(note.body) ? '' : 'plain'}">${body}</div></main>
 </article></body></html>`
