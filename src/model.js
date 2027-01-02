@@ -1,5 +1,6 @@
 // Pure helpers over notes and tasks.
 import { mergeNotes, toPlain, toViews } from './parse.js'
+import { voicesOf } from './voice.js'
 
 const SENSITIVE = /pass|pwd|\bpin\b|otp|bank|card|account|secret|credential/i
 
@@ -7,7 +8,7 @@ const SENSITIVE = /pass|pwd|\bpin\b|otp|bank|card|account|secret|credential/i
 export const isHidden = (note) => note.raw.hidden ?? SENSITIVE.test(note.title)
 
 export const views = (notes) =>
-  toViews(notes).map((n) => ({ ...n, workspace: typeof n.raw.workspace === 'string' ? n.raw.workspace : '', pinned: n.raw.pinned === true, tags: Array.isArray(n.raw.tags) ? n.raw.tags.map(String) : [] }))
+  toViews(notes).map((n) => ({ ...n, workspace: typeof n.raw.workspace === 'string' ? n.raw.workspace : '', voices: voicesOf(n.raw), pinned: n.raw.pinned === true, tags: Array.isArray(n.raw.tags) ? n.raw.tags.map(String) : [] }))
 
 // Every workspace: the ones created here plus any named on a note.
 export const workspaceNames = (book) =>
@@ -57,4 +58,5 @@ export function mergeBook(mine, theirs) {
   }
 }
 
-export const toMarkdown = (note) => `# ${note.title}\n\n_${note.stamp}_\n\n${toPlain(note.body)}\n`
+export const toMarkdown = (note) =>
+  `# ${note.title}\n\n_${note.stamp}_\n\n${toPlain(note.body)}\n` + voicesOf(note.raw).map((v, i) => `\n> Voice note ${i + 1}: ${v.text || 'not transcribed'}\n`).join('')

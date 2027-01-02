@@ -177,3 +177,9 @@ ul { list-style:none; margin:0; padding:2px; overflow:auto; flex:1; display:flex
 /* One arrow for every drop-down, clear of the rounded edge. */
 select { appearance:none; padding-right:34px !important; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%236f756c' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 13px center; }
 button:hover:not(:disabled), select:hover { background-color:var(--sage); }
+.row.wrap { flex-wrap:wrap; }
+.voices { display:flex; flex-direction:column; gap:8px; margin:0 0 14px; font-size:13px; }
+.voice { background:var(--sage); border-radius:14px; padding:10px 14px; }
+.voice audio { height:32px; flex:1; min-width:200px; }
+.voice button { padding:4px 12px; border-radius:99px; }
+.transcript { margin:8px 0 0; white-space:pre-wrap; }

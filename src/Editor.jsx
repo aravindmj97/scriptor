@@ -5,6 +5,8 @@ import { parseTags } from './model.js'
 import Dictate from './Dictate.jsx'
 import { voiceNote } from './voicenote.js'
 import FormatBar from './FormatBar.jsx'
+import VoiceNotes, { VoiceRecorder } from './VoiceNotes.jsx'
+import { voicesOf } from './voice.js'
 import LookBar from './LookBar.jsx'
 import { lookOf, themeFrom } from './look.js'
 
@@ -31,6 +33,9 @@ export default function Editor({ note, template, onSave, onCancel }) {
   const [asking, setAsking] = useState(false)
   const body = useRef(null)
   const [dictating, setDictating] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [voices, setVoices] = useState(() => voicesOf(note?.raw))
+  const changeVoices = (change) => (setVoices(change), setDirty(true))
   const caret = useRef(null)
 
   // Dictated text goes where the cursor last was in the note.
@@ -87,10 +92,11 @@ export default function Editor({ note, template, onSave, onCancel }) {
     setDirty(true)
   }
   const save = () => {
-    if (dictating) return // wait for the words to arrive
+    if (dictating || recording) return // wait for the words or the recording
     const html = clean(body.current.innerHTML)
-    if (!title.trim() && !body.current.innerText.trim()) return onCancel()
-    onSave({ title: title.trim(), body: html, tags: parseTags(tags), theme: themeFrom(look) })
+    const empty = !title.trim() && !body.current.innerText.trim()
+    if (empty && !voices.length) return onCancel()
+    onSave({ voice: voices.length ? voices : undefined, title: title.trim() || (empty ? 'Voice note' : ''), body: html, tags: parseTags(tags), theme: themeFrom(look) })
   }
   const cancel = () => (dirty && !asking ? setAsking(true) : onCancel())
   return (
@@ -109,9 +115,10 @@ export default function Editor({ note, template, onSave, onCancel }) {
         <input aria-label="Tags" placeholder="Tags, separated by commas" value={tags} onChange={(e) => (setTags(e.target.value), setDirty(true))} />
         <LookBar look={look} onChange={(next) => (setLook(next), setDirty(true))} />
         <FormatBar apply={apply} />
-        <div className="row">
+        <div className="row wrap">
           <Dictate onText={insert} onBusy={setDictating} />
           <Dictate label="✨ Speak the whole note" onText={speakNote} onBusy={setDictating} />
+          <VoiceRecorder onDone={(v) => changeVoices((list) => [...list, v])} onBusy={setRecording} />
           <span className="hint">Try “Title is Groceries. Description: milk, next point, eggs.” {navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'}S saves.</span>
         </div>
         <div
@@ -131,10 +138,11 @@ export default function Editor({ note, template, onSave, onCancel }) {
           }}
           onDrop={(e) => e.preventDefault()}
         />
+        <VoiceNotes voices={voices} onChange={changeVoices} removable onInsert={insert} />
         <div className="row end">
           {asking && <span className="hint">Unsaved changes. Press Discard again to drop them.</span>}
           <button onClick={cancel}>{asking ? 'Discard' : 'Cancel'}</button>
-          <button className="primary" onClick={save} disabled={dictating}>Save</button>
+          <button className="primary" onClick={save} disabled={dictating || recording}>Save</button>
         </div>
       </div>
     </div>

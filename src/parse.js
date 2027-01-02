@@ -56,7 +56,7 @@ export function parseTasks(raw) {
   return (Array.isArray(Tasks) ? Tasks : []).filter((t) => t && typeof t.text === 'string')
 }
 
-const keyOf = (n) => JSON.stringify([n.title, n.body, n.timeStamp])
+const keyOf = (n) => JSON.stringify([n.title, n.body, n.timeStamp, ...(Array.isArray(n.voice) ? n.voice.map((v) => v?.id) : [])])
 
 // Adds the notes from a backup that the notebook does not already have.
 export function mergeNotes(mine, theirs) {

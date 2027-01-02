@@ -3,6 +3,7 @@ import { readFonts } from './notebook.js'
 import { headerTone, lookOf } from './look.js'
 import { clean } from './sanitize.js'
 import { day } from './format.js'
+import { clock, voicesOf } from './voice.js'
 
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
 
@@ -24,7 +25,7 @@ export async function toPage(note) {
     .join('')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; media-src data:">
 <title>${escape(note.title)}</title>
 <style>${fonts}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -40,10 +41,14 @@ main{padding:8px 32px 28px;overflow-wrap:anywhere}
 h1{margin:20px 0 0}small{color:#6f756c}
 blockquote{margin:.6em 0;padding:2px 14px;border-left:3px solid #6f756c;color:#6f756c}
 .plain{white-space:pre-wrap}
+audio{display:block;width:100%;margin:6px 0}
+@media print{audio{display:none}}
 </style></head><body><article>
 ${look.header ? `<header class="${light ? 'light' : 'dark'}"><img alt="" src="${look.header}"><h1>${escape(note.title)}</h1></header>` : ''}
 <main>${look.header ? '' : `<h1>${escape(note.title)}</h1>`}<small>${escape(day(note))}</small>
-<div class="${/<\w+/.test(note.body) ? '' : 'plain'}">${body}</div></main>
+<div class="${/<\w+/.test(note.body) ? '' : 'plain'}">${body}</div>${voicesOf(note.raw)
+    .map((v, i) => `<p><b>Voice note ${i + 1}</b> <small>${clock(v.seconds)}</small></p><audio controls src="${v.data}"></audio>${v.text ? `<blockquote>${escape(v.text)}</blockquote>` : ''}`)
+    .join('')}</main>
 </article></body></html>`
 }
 

@@ -16,7 +16,7 @@ const dist = path.join(root, 'dist')
 const built = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).backupDir
 const backupDir = built && fs.existsSync(built) ? built : app.isPackaged ? path.join(app.getPath('documents'), 'Scriptor') : root
 // Only this app's own files may load or be contacted; the voice models need WebAssembly.
-const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:"
+const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:"
 // The packaged app carries its own models; in development they come from the project folder.
 const bundled = path.join(process.resourcesPath, 'models')
 const models = fs.existsSync(bundled) ? bundled : path.join(root, 'models')

@@ -5,6 +5,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { backupName, formatTime, mergeNotes, parseBackup, parseTime, toFile, toHtml, toPlain } from '../src/parse.js'
 import { isHidden, mergeBook, parseTags, stats, views } from '../src/model.js'
+import { clock, voicesOf } from '../src/voice.js'
+import { toMarkdown } from '../src/model.js'
 import { chordDetector } from '../electron/chord.js'
 import { voiceNote } from '../src/voicenote.js'
 import { BANNERS, lookOf, pictureProblem, themeFrom, toneOf } from '../src/look.js'
@@ -142,4 +144,14 @@ test('modifier shortcuts fire only when pressed on their own', () => {
 test('stray quote marks from speech recognition do not break the cues', () => {
   const note = voiceNote('Keep the title as "Weekend Plan". " Description Book the tickets.')
   assert.deepEqual([note.title, toPlain(note.html)], ['Weekend Plan', 'Book the tickets.'])
+})
+
+test('voice notes survive a backup and only embedded audio is accepted', () => {
+  const voice = { id: 'v1', data: 'data:audio/webm;codecs=opus;base64,AAAA', seconds: 65, text: 'call home' }
+  const note = { title: 't', body: '', timeStamp: '', isDeleted: 0, voice: [voice, { id: 'x', data: 'https://example.com/a.mp3' }] }
+  assert.deepEqual(voicesOf(parseBackup(toFile([note]))[0].raw), [voice])
+  assert.equal(clock(voice.seconds), '1:05')
+  assert.match(toMarkdown(views([note])[0]), /Voice note 1: call home/)
+  assert.equal(mergeNotes([note], [{ ...note, voice: [{ ...voice, id: 'v2' }] }]).length, 2)
+  assert.equal(mergeNotes([note], [note]).length, 1)
 })

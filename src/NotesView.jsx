@@ -6,6 +6,7 @@ import { headerTone, lookOf } from './look.js'
 import { download, savePdf, toPage } from './export.js'
 import { day } from './format.js'
 import ReadAloud from './ReadAloud.jsx'
+import VoiceNotes from './VoiceNotes.jsx'
 
 const SORTS = {
   newest: ['Newest', (a, b) => (b.date ?? 0) - (a.date ?? 0)],
@@ -41,7 +42,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
     return notes
       .filter((n) => (filter === 'trash' ? n.deleted : !n.deleted))
       .filter((n) => (filter === 'pinned' ? n.pinned : filter.startsWith('#') ? n.tags.includes(filter.slice(1)) : true))
-      .filter((n) => !q || `${n.title} ${n.text} ${n.tags.join(' ')}`.toLowerCase().includes(q))
+      .filter((n) => !q || `${n.title} ${n.text} ${n.tags.join(' ')} ${n.voices.map((v) => v.text).join(' ')}`.toLowerCase().includes(q))
       .sort((a, b) => b.pinned - a.pinned || SORTS[sort][1](a, b))
   }, [notes, query, sort, filter])
 
@@ -136,7 +137,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
                   <Highlight text={n.title} query={query} />
                 </strong>
                 <span className="snippet">{isHidden(n) && revealed !== n.id ? '•••••• hidden' : <Highlight text={snippet(n.text, query)} query={query} />}</span>
-                <time>{day(n)}</time>
+                <time>{day(n)}{n.voices.length > 0 && ` · 🎙 ${n.voices.length}`}</time>
               </button>
             </li>
           ))}
@@ -196,6 +197,12 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
               </p>
             )}
             {!masked && <ReadAloud key={`${note.id}:${note.body.length}`} getText={() => `${note.title}.\n${body.current.innerText}`} />}
+            {!masked && (
+              <VoiceNotes
+                voices={note.voices}
+                onChange={readOnly ? undefined : (change) => actions.patch(note.id, { voice: change(note.voices) })}
+              />
+            )}
             <div className="mask">
               <div ref={body} className={`body${masked ? ' blurred' : ''}${/<\w+/.test(note.body) ? '' : ' plain'}`} inert={masked} dangerouslySetInnerHTML={{ __html: html }} />
               {masked && (

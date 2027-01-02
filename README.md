@@ -46,6 +46,7 @@ No account, no server, and nothing to download while you use it.
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)
 - **Dictate**: speech to text in English (Whisper)
+- **Voice notes**: record up to 5 minutes onto a note, play it back and transcribe it
 - **Speak the whole note**: say the title, content and tags in one go
 - **Quick note** from anywhere: `⌃ Control + ⌥ Option` on Mac, double-tap `Ctrl` on Windows and Linux
   (or add `N`: `Control+Option+N`, `Ctrl+Alt+N`). On Mac the two-key version needs Scriptor
@@ -57,7 +58,7 @@ No account, no server, and nothing to download while you use it.
 
 ## Install
 
-Installers are attached to the draft releases of this repository.
+Download from the [latest release](https://github.com/aravindmj97/scriptor/releases/latest).
 
 | System | File | First run |
 | --- | --- | --- |
