@@ -34,6 +34,8 @@
       "electron/**",
       "package.json",
       "build/icon.png",
+      "!node_modules/@anthropic-ai/sdk/src/**",
+      "!node_modules/@anthropic-ai/sdk/**/*.{map,ts,mts,cts,md}",
       "!node_modules/onnxruntime-node/bin/napi-v3/!(${platform})/**",
       "!node_modules/onnxruntime-node/bin/napi-v3/${platform}/!(${arch})/**"
     ],
@@ -106,8 +108,9 @@
   "author": "Scriptor",
   "homepage": "https://github.com/aravindmj97/scriptor",
   "dependencies": {
-    "uiohook-napi": "^1.5.5",
-    "onnxruntime-node": "1.21.0"
+    "@anthropic-ai/sdk": "^1.25.0",
+    "onnxruntime-node": "1.21.0",
+    "uiohook-napi": "^1.5.5"
   },
   "license": "MIT"
 }

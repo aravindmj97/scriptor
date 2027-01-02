@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { transcribe } from './speech.js'
 
 // Record, then turn the recording into text on this Mac.
-export default function Dictate({ onText, onBusy, label = '🎙 Dictate' }) {
+export default function Dictate({ onText, onBusy, label = '🎙 Dictate', busyLabel = 'Writing it down…', before }) {
   const [state, setState] = useState('idle') // idle | recording | writing
   const [error, setError] = useState('')
   const recorder = useRef(null)
@@ -25,6 +25,7 @@ export default function Dictate({ onText, onBusy, label = '🎙 Dictate' }) {
 
   const start = async () => {
     setError('')
+    if (before && !(await before())) return
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!alive.current) return stream.getTracks().forEach((t) => t.stop())
@@ -38,7 +39,7 @@ export default function Dictate({ onText, onBusy, label = '🎙 Dictate' }) {
         try {
           const text = await transcribe(new Blob(chunks, { type: media.mimeType }))
           if (!alive.current) return
-          if (text && !/^[\[(].*[\])]$/.test(text)) onText(text)
+          if (text && !/^[\[(].*[\])]$/.test(text)) await onText(text)
           else setError('I did not catch any speech.')
         } catch (e) {
           setError(`Could not transcribe: ${e.message}`)
@@ -62,7 +63,7 @@ export default function Dictate({ onText, onBusy, label = '🎙 Dictate' }) {
         onMouseDown={(e) => e.preventDefault()}
         onClick={state === 'recording' ? () => recorder.current.stop() : start}
       >
-        {state === 'recording' ? '■ Stop recording' : state === 'writing' ? 'Writing it down…' : label}
+        {state === 'recording' ? '■ Stop recording' : state === 'writing' ? busyLabel : label}
       </button>
       {error && <span className="hint" role="alert">{error}</span>}
     </>

@@ -4,6 +4,7 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { listBackups, saveBackup } from './backups.js'
 import { speakPhrase } from './speak.js'
+import { claudeRoute } from './claude.js'
 import { readSettings, startBackground, stopBackground } from './background.js'
 
 // No server or port: the app reads its own files through a private app:// scheme.
@@ -55,6 +56,7 @@ async function handle(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname)
   if (pathname.startsWith('/__pdf/') && request.method === 'PUT') return Response.json({ saved: await exportPdf(pathname.slice('/__pdf/'.length), await request.text()) })
   if (pathname === '/__speak' && request.method === 'PUT') return speakPhrase(request, root, models)
+  if (pathname === '/__claude') return claudeRoute(request)
   if (pathname === '/__backups') return Response.json(listBackups(backupDir))
   if (pathname.startsWith('/__backups/')) {
     const name = pathname.slice('/__backups/'.length)
@@ -140,19 +142,6 @@ function createWindow() {
   hideOnClose(win, () => settings.background)
   // With background mode off, closing the window quits the app.
   win.on('closed', () => !quitting && app.quit())
-  // The page blocks closing while a note is unsaved.
-  win.webContents.on('will-prevent-unload', (e) => {
-    win.show()
-    const choice = dialog.showMessageBoxSync(win, {
-      type: 'warning',
-      message: 'Discard the unsaved note?',
-      buttons: ['Keep editing', 'Discard'],
-      defaultId: 0,
-      cancelId: 0,
-    })
-    if (choice === 1) e.preventDefault()
-    else quitting = false
-  })
   win.loadURL('app://scriptor/')
 }
 

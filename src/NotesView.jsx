@@ -25,7 +25,7 @@ function snippet(text, query) {
   return at > 40 ? '…' + text.slice(at - 30, at + 100) : text.slice(0, 130)
 }
 
-export default function NotesView({ notes, spaces, readOnly, selected, onSelect, actions, searchRef }) {
+export default function NotesView({ notes, spaces, readOnly, selected, onSelect, actions, searchRef, claude, drafts }) {
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState('newest')
   const [filter, setFilter] = useState('all') // all | pinned | trash | #tag
@@ -84,6 +84,19 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
     await navigator.clipboard.writeText(body.current.innerText)
     setCopied(true)
   }
+  // Double-click the text to edit, with the cursor after the word that was clicked.
+  const editHere = (e) => {
+    if (readOnly || note.deleted || masked || e.target.closest('a')) return
+    const selection = getSelection()
+    let at
+    if (selection.rangeCount && body.current.contains(selection.focusNode)) {
+      const before = document.createRange()
+      before.selectNodeContents(body.current)
+      before.setEnd(selection.getRangeAt(0).endContainer, selection.getRangeAt(0).endOffset)
+      at = before.toString().replace(/\n/g, '').length // line breaks are stored differently in the editor
+    }
+    actions.edit(note.id, at)
+  }
   const exportAs = async (kind) => {
     const name = note.title.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'note'
     setExportError('')
@@ -137,7 +150,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
                   <Highlight text={n.title} query={query} />
                 </strong>
                 <span className="snippet">{isHidden(n) && revealed !== n.id ? '•••••• hidden' : <Highlight text={snippet(n.text, query)} query={query} />}</span>
-                <time>{day(n)}{n.voices.length > 0 && ` · 🎙 ${n.voices.length}`}</time>
+                <time>{day(n)}{n.voices.length > 0 && ` · 🎙 ${n.voices.length}`}{drafts?.has(n.id) && ' · draft'}</time>
               </button>
             </li>
           ))}
@@ -168,6 +181,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
               {!readOnly && !note.deleted && (
                 <>
                   <button onClick={() => actions.edit(note.id)} disabled={masked}>Edit</button>
+                  {claude && <button onClick={() => actions.enhance(note.id)} disabled={masked}>✨ Enhance with Claude</button>}
                   <button onClick={() => actions.patch(note.id, { pinned: !note.pinned })}>{note.pinned ? 'Unpin' : 'Pin'}</button>
                   <button onClick={() => (actions.patch(note.id, { hidden: !isHidden(note) }), setRevealed(null))}>{isHidden(note) ? 'Never hide' : 'Always hide'}</button>
                   <button onClick={() => actions.duplicate(note.id)}>Duplicate</button>
@@ -181,6 +195,12 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
               )}
               {!readOnly && <button onClick={() => actions.trash(note.id, !note.deleted)}>{note.deleted ? 'Restore' : 'Trash'}</button>}
             </div>
+            {drafts?.has(note.id) && !masked && (
+              <p className="peek">
+                You have unsaved changes in a draft.
+                <button onClick={() => actions.edit(note.id)}>Continue editing</button>
+              </p>
+            )}
             {exportError && <p className="hint" role="alert">{exportError}</p>}
             {!look.header && <h2>{note.title}</h2>}
             <p className="meta">
@@ -204,7 +224,7 @@ export default function NotesView({ notes, spaces, readOnly, selected, onSelect,
               />
             )}
             <div className="mask">
-              <div ref={body} className={`body${masked ? ' blurred' : ''}${/<\w+/.test(note.body) ? '' : ' plain'}`} inert={masked} dangerouslySetInnerHTML={{ __html: html }} />
+              <div ref={body} className={`body${masked ? ' blurred' : ''}${/<\w+/.test(note.body) ? '' : ' plain'}`} inert={masked} onDoubleClick={editHere} dangerouslySetInnerHTML={{ __html: html }} />
               {masked && (
                 <button className="primary reveal" onClick={() => setRevealed(note.id)}>
                   <Icon name="eye" /> Reveal

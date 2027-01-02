@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { backupName, formatTime, isFullBackup, parseBackup, parseTasks, parseWorkspaces, toFile } from './parse.js'
-import { readNotebook, writeNotebook } from './notebook.js'
+import { readDrafts, readNotebook, writeDrafts, writeNotebook } from './notebook.js'
+import { draftFor } from './draft.js'
+import Drafts from './Drafts.jsx'
 import { mergeBook, renameWorkspace, views, workspaceNames } from './model.js'
 import { Icon } from './icons.jsx'
 import appIcon from '../build/icon.svg'
 import Editor from './Editor.jsx'
+import Settings, { NeedKey } from './Settings.jsx'
+import { claudeStatus } from './claude.js'
 import Help from './Help.jsx'
 import Workspaces from './Workspaces.jsx'
 import { loadFonts } from './fonts.js'
@@ -26,6 +30,28 @@ export default function App() {
   const [view, setView] = useState('home')
   const [selected, setSelected] = useState(null)
   const [editing, setEditing] = useState(null) // { id } or { template }
+  const [claude, setClaude] = useState(false) // true in the desktop app
+  const [asking, setAsking] = useState(null) // 'key' or 'settings'
+  useEffect(() => {
+    claudeStatus().then((s) => setClaude(!!s))
+  }, [])
+  // True when a key is set; otherwise says so and offers the way to Settings.
+  const needKey = async () => {
+    if ((await claudeStatus())?.hasKey) return true
+    setAsking('key')
+    return false
+  }
+  const [drafts, setDrafts] = useState({})
+  const draftsRef = useRef({})
+  const [listing, setListing] = useState(false) // the Drafts window
+  const saveDraft = (key, draft) => {
+    const next = { ...draftsRef.current }
+    if (draft) next[key] = draft
+    else delete next[key]
+    draftsRef.current = next
+    setDrafts(next)
+    writeDrafts(next).catch((e) => say(`Could not keep the draft: ${e.message}`))
+  }
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
   const [space, setSpace] = useState(() => localStorage.getItem('workspace') ?? '') // '' shows all notes
@@ -84,6 +110,8 @@ export default function App() {
         if (seed) Object.assign(stored, readFile(await (await fetch(`/__backups/${encodeURIComponent(seed)}`)).text()))
         await writeNotebook(stored)
       }
+      draftsRef.current = (await readDrafts()) ?? {}
+      setDrafts(draftsRef.current)
       book.current = { tasks: [], workspaces: [], ...stored }
       setMine(book.current)
     }
@@ -147,13 +175,14 @@ export default function App() {
   const newNote = (template = 'Blank') => {
     if (!book.current || editing) return
     setBackup(null)
-    setEditing({ template })
+    setEditing({ template, key: `new:${crypto.randomUUID()}`, space: openSpace })
   }
 
   const patch = (id, change) => commit({ notes: book.current.notes.map((n, i) => (i === id ? { ...n, ...change } : n)) })
 
   const actions = {
-    edit: (id) => setEditing({ id }),
+    edit: (id, at) => setEditing({ id, at }),
+    enhance: async (id) => (await needKey()) && setEditing({ id, enhance: true }),
     patch,
     trash: async (id, deleted) => {
       await patch(id, { isDeleted: deleted ? 1 : 0 })
@@ -171,13 +200,27 @@ export default function App() {
     },
   }
 
+  const resume = (key) => {
+    setListing(false)
+    setBackup(null)
+    if (key.startsWith('new:')) setEditing({ key, space: drafts[key].space })
+    else {
+      const id = Number(key.slice('note:'.length))
+      open(id)
+      setEditing({ id })
+    }
+  }
+
+  const draftKey = editing && (editing.key ?? `note:${editing.id}`)
+
   const save = async (fields) => {
     const { id } = editing
     const old = book.current.notes[id]
-    const entry = { ...(old ?? (openSpace && { workspace: openSpace })), ...fields, timeStamp: formatTime(new Date()), isDeleted: 0 }
+    const entry = { ...(old ?? (editing.space && { workspace: editing.space })), ...fields, timeStamp: formatTime(new Date()), isDeleted: 0 }
     const notes = old ? book.current.notes.map((n, i) => (i === id ? entry : n)) : [...book.current.notes, entry]
     if (await commit({ notes })) {
       open(old ? id : notes.length - 1)
+      saveDraft(draftKey, null)
       setEditing(null)
     }
   }
@@ -231,6 +274,14 @@ export default function App() {
     const all = views(current?.notes ?? [])
     return !backup && openSpace ? all.filter((n) => n.workspace === openSpace) : all
   }, [current?.notes, backup, openSpace])
+  // Drafts of saved notes that still match their note, and all drafts of new notes.
+  const entries = mine
+    ? Object.entries(drafts)
+        .filter(([key]) => key.startsWith('new:') || draftFor(drafts, Number(key.slice(5)), mine.notes[Number(key.slice(5))]))
+        .map(([key, draft]) => ({ key, draft }))
+        .sort((a, b) => b.draft.updated - a.draft.updated)
+    : []
+  const draftIds = new Set(entries.filter((e) => e.key.startsWith('note:')).map((e) => Number(e.key.slice(5))))
   const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark')
 
   const commands = palette
@@ -241,6 +292,7 @@ export default function App() {
         { key: 'spaces', label: 'Manage workspaces', kind: 'action', run: () => setManaging(true) },
         ...['', ...spaces].map((w) => ({ key: `space:${w}`, label: w ? `Open workspace ${w}` : 'Show all notes', kind: 'workspace', run: () => showMine(w) })),
         { key: 'help', label: 'How to use Scriptor', kind: 'help', run: () => setHelp(true) },
+        { key: 'settings', label: 'Settings', kind: 'action', run: () => setAsking('settings') },
         { key: 'theme', label: 'Switch light / dark', kind: 'action', run: toggleTheme },
         ...NAV.map(([key, label], i) => ({ key, label: `Go to ${label}`, kind: `⌘${i + 1}`, run: () => go(key) })),
         ...notes.filter((n) => !n.deleted).map((n) => ({ key: `note${n.id}`, label: n.title, kind: 'note', run: () => open(n.id) })),
@@ -267,7 +319,11 @@ export default function App() {
             <span>{label}</span>
           </button>
         ))}
-        <button className="end" onClick={() => setHelp(true)} title="Help">
+        <button className="end" onClick={() => setAsking('settings')} title="Settings">
+          <Icon name="settings" />
+          <span>Settings</span>
+        </button>
+        <button onClick={() => setHelp(true)} title="Help">
           <Icon name="help" />
           <span>Help</span>
         </button>
@@ -296,6 +352,7 @@ export default function App() {
             </optgroup>
           </select>
           <span className="grow" />
+          {entries.length > 0 && <button onClick={() => setListing(true)}>Drafts · {entries.length}</button>}
           <button onClick={() => setHelp(true)} aria-label="Help for this screen" title="Help for this screen">?</button>
           <button onClick={() => setPalette(true)}><Icon name="search" /> ⌘K</button>
           <button onClick={() => picker.current.click()}><Icon name="folder" /> Open</button>
@@ -322,7 +379,7 @@ export default function App() {
           ) : shown === 'home' ? (
             <Home notes={notes} tasks={mine.tasks} dirty={mine.dirty} onTasks={(tasks) => commit({ tasks })} onOpen={open} onNew={newNote} onBackUp={backUp} go={go} />
           ) : shown === 'notes' ? (
-            <NotesView key={backup?.name ?? `${MINE}/${openSpace}`} notes={notes} spaces={spaces} readOnly={!!backup} selected={selected} onSelect={setSelected} actions={actions} searchRef={searchRef} />
+            <NotesView key={backup?.name ?? `${MINE}/${openSpace}`} notes={notes} spaces={spaces} readOnly={!!backup} selected={selected} onSelect={setSelected} actions={actions} searchRef={searchRef} claude={claude} drafts={backup ? undefined : draftIds} />
           ) : shown === 'calendar' ? (
             <Calendar key={backup?.name ?? `${MINE}/${openSpace}`} notes={notes} onOpen={open} />
           ) : shown === 'tasks' ? (
@@ -341,7 +398,26 @@ export default function App() {
           <Icon name="plus" />
         </button>
       )}
-      {editing && <Editor note={editing.id === undefined ? null : views(mine.notes)[editing.id]} template={editing.template} onSave={save} onCancel={() => setEditing(null)} />}
+      {editing && (
+        <Editor
+          key={draftKey}
+          note={editing.id === undefined ? null : views(mine.notes)[editing.id]}
+          template={editing.template}
+          at={editing.at}
+          enhance={editing.enhance}
+          claude={claude}
+          knownTags={[...new Set(views(mine.notes).flatMap((n) => n.tags))]}
+          needKey={needKey}
+          draft={editing.id === undefined ? drafts[draftKey] : draftFor(drafts, editing.id, mine.notes[editing.id])}
+          onDraft={(draft) => saveDraft(draftKey, draft && { ...draft, space: editing.space })}
+          onSave={save}
+          onCancel={() => {
+            setEditing(null)
+            if (draftsRef.current[draftKey]) say('Kept as a draft')
+          }}
+        />
+      )}
+      {listing && <Drafts entries={entries} onOpen={resume} onDiscard={(key) => saveDraft(key, null)} onClose={() => setListing(false)} />}
       {managing && mine && (
         <Workspaces
           names={spaces}
@@ -380,6 +456,8 @@ export default function App() {
           </div>
         </div>
       )}
+      {asking === 'key' && <NeedKey onSettings={() => setAsking('settings')} onClose={() => setAsking(null)} />}
+      {asking === 'settings' && <Settings onClose={() => setAsking(null)} />}
       {help && <Help topic={editing ? 'write' : shown} onClose={() => setHelp(false)} />}
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
       {toast && (

@@ -115,7 +115,7 @@ ul { list-style:none; margin:0; padding:2px; overflow:auto; flex:1; display:flex
 .overlay { position:fixed; inset:0; z-index:5; background:#0f140f80; backdrop-filter:blur(6px); display:grid; place-items:center; padding:24px; -webkit-app-region:no-drag; }
 .overlay.top { align-items:start; padding-top:12vh; }
 .editor { width:min(760px, 100%); height:min(680px, calc(100dvh - 48px)); display:flex; flex-direction:column; gap:10px; padding:24px; }
-.title-input { border:0; background:none; padding:0; font-size:26px; font-weight:650; }
+.title-input { border:0; background:none; padding:6px 13px; font-size:26px; font-weight:650; }
 .writing { flex:1; min-height:0; overflow:auto; border:1px solid var(--line); border-radius:14px; padding:12px 16px; font-size:16px; }
 .writing p { margin:0 0 .6em; }
 .palette { width:min(560px, 100%); padding:12px; display:flex; flex-direction:column; gap:4px; }
@@ -183,3 +183,15 @@ button:hover:not(:disabled), select:hover { background-color:var(--sage); }
 .voice audio { height:32px; flex:1; min-width:200px; }
 .voice button { padding:4px 12px; border-radius:99px; }
 .transcript { margin:8px 0 0; white-space:pre-wrap; }
+
+.settings { width:min(520px,100%); display:flex; flex-direction:column; gap:12px; max-height:100%; overflow:auto; }
+.settings label { display:flex; flex-direction:column; gap:6px; font-weight:600; }
+.settings :is(input, select, textarea) { font-weight:400; }
+.settings textarea { font:inherit; font-weight:400; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 13px; resize:vertical; }
+.settings a { color:inherit; }
+.settings .draft { display:flex; flex-direction:column; align-items:flex-start; gap:2px; text-align:left; min-width:0; flex:1; }
+.settings .draft small { color:var(--muted); }
+/* Lists inside a note; the plain `ul` rule above is for the app's own lists. */
+.body ul, .body ol { display:block; flex:none; margin:.4em 0 .8em; padding:0 0 0 26px; overflow:visible; }
+.body ul { list-style:disc; }
+.body li { margin:.2em 0; }

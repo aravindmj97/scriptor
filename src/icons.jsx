@@ -14,6 +14,7 @@ const PATHS = {
   save: 'M12 3v12m-5-5 5 5 5-5M5 21h14',
   help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01',
   folder: 'M3 6h6l2 2h10v11H3z',
+  settings: 'M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
 }
 
 export const Icon = ({ name }) => (

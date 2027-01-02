@@ -6,8 +6,8 @@
 
 **Small notes, big ideas.**
 
-A private, offline notebook for macOS, Windows and Linux that reads and writes Scriptor backups.<br>
-No account, no server, and nothing to download while you use it.
+A private notebook for macOS, Windows and Linux that works offline and reads and writes Scriptor backups.<br>
+No account, no server, and nothing to download while you use it. Claude writing help is optional.
 
 `Offline` · `Natural read-aloud` · `Dictation` · `Light and dark`
 
@@ -42,6 +42,7 @@ No account, no server, and nothing to download while you use it.
 - A theme per note: border colour and 14 header pictures, or your own (landscape, at least
   1200 × 300, 3:1 to 5:1, ideally 1600 × 400)
 - Rich text notes with templates, tags, pins, Trash with undo and export to PDF, HTML or Markdown
+- **Drafts**: writing is kept as you go, so closing the editor or the app does not lose it
 - Built-in **Help** guide (`⌘/` / `Ctrl+/`)
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)
@@ -53,7 +54,11 @@ No account, no server, and nothing to download while you use it.
   allowed under Accessibility; it watches for those keys only and records nothing.
   Closing the window keeps Scriptor in the menu bar or tray (this can be switched off).
   Some Linux desktops (Wayland) do not allow global shortcuts
-- Both models run on your computer and are packed inside the installer
+- **Optional Claude help** with your own API key (Settings): *Write note with Claude* turns what
+  you say into a titled, tidy note; *Enhance with Claude* reformats a whole note, voice notes
+  included. Both also tag the note. Text is sent to Claude only when you press one of these; audio never is. The key is
+  stored encrypted with your system keyring
+- Both speech models run on your computer and are packed inside the installer
 - **Hide** masks sensitive notes on screen (not encryption)
 
 ## Install
