@@ -1,30 +1,11 @@
-import { useEffect, useState } from 'react'
-
 export const REPO = 'https://github.com/aravindmj97/scriptor'
-
-// Loaded as a whole file, which the app's own protocol serves reliably to the player.
-function Tour() {
-  const [src, setSrc] = useState('')
-  useEffect(() => {
-    let url
-    let gone = false
-    fetch('/tour.mp4')
-      .then((r) => (r.ok ? r.blob() : Promise.reject()))
-      .then((blob) => !gone && setSrc((url = URL.createObjectURL(blob))))
-      .catch(() => {})
-    return () => {
-      gone = true
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [])
-  return src ? <video className="tour" src={src} controls preload="metadata" aria-label="A short tour of Scriptor" /> : null
-}
 
 const MOD = navigator.userAgent.includes('Mac') ? '⌘' : 'Ctrl+'
 
 const SECTIONS = {
   home: ['Home', ['Your name goes under the greeting: click it and type.', 'Start something: opens a new note from a template.', 'Pinned (or recent) notes and your next tasks are listed below.']],
   claude: ['Writing with Claude', ['Optional. Add your own Claude API key in Settings; usage is billed to your account.', 'Write note with Claude: speak, and Claude returns a titled, tidy note.', 'Both also pick tags for the note, reusing your existing ones where they fit.', 'Enhance with Claude: rewrites the whole note, voice notes included. Check it, then Save, or press Undo.', 'Settings also takes your own instructions (standard ones are filled in for you to change) and a choice of model.', 'Only the text goes to Claude, and only when you press one of these buttons. Audio stays on this computer.']],
+  voicefiles: ['Voice files', ['Listen, Dictate and transcription need two speech models (about 180 MB), downloaded only if you choose to. Notes work without them.', 'Until they are downloaded the voice buttons are greyed out. Recording a voice note works either way.', 'Download them from the pop-up, or any time in Settings → Voice files.', 'Sources: Kokoro-82M for reading aloud (Apache-2.0) and Whisper base.en by OpenAI for dictation (MIT), both from the onnx-community pages on Hugging Face and served from Scriptor’s GitHub page.']],
   updates: ['Updates', ['Scriptor looks on GitHub for a new version when it starts. Press Update now to install it and reopen.', 'Settings has Check now, and can switch the automatic check off.', 'The .deb package cannot replace itself, so it opens the download page.']],
   voice: ['Voice notes', ['While writing, press Record voice note, speak, then Stop. Up to 5 minutes each.', 'Save keeps the recording on the note. Play it from the note, or press Transcribe to get its words.', 'Add text to note (in the editor) copies the words into the note. Transcripts are searchable.', 'Recordings are saved in backups, which makes those files bigger.']],
   spaces: ['Workspaces and tags', ['Pick a workspace in the top menu; “＋ New or manage…” creates, renames or removes them.', 'New notes go into the open workspace. Move a note with the menu above it.', 'Removing a workspace keeps its notes under All notes.', 'Tags: add them while writing, then filter with the buttons above the note list.']],
@@ -48,12 +29,12 @@ export default function Help({ topic, onClose }) {
           <h2>How to use Scriptor</h2>
           <button autoFocus onClick={onClose}>Close</button>
         </div>
-        <Tour />
         <p className="open-source">
           Scriptor is free and open source (MIT). Read the code, report a problem or contribute on{' '}
           <a href={REPO} target="_blank" rel="noopener noreferrer">GitHub</a> ·{' '}
           <a href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">Issues</a> ·{' '}
-          <a href={`${REPO}/releases`} target="_blank" rel="noopener noreferrer">Downloads</a>
+          <a href={`${REPO}/releases/latest`} target="_blank" rel="noopener noreferrer">Downloads</a> ·{' '}
+          <a href={`${REPO}/blob/main/public/tour.mp4`} target="_blank" rel="noopener noreferrer">Watch the tour</a>
         </p>
         {Object.entries(SECTIONS).map(([key, [title, lines]]) => (
           <details key={key} open={key === open}>

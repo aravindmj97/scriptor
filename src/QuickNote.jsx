@@ -16,6 +16,11 @@ function Form() {
   const titleBox = useRef(null)
 
   useEffect(() => titleBox.current.focus(), [])
+  useEffect(() => {
+    const need = () => setStatus('Download the voice files first: open Scriptor, then Settings.')
+    addEventListener('scriptor-need-voice', need)
+    return () => removeEventListener('scriptor-need-voice', need)
+  }, [])
 
   const speak = (spoken) => {
     const note = voiceNote(spoken)

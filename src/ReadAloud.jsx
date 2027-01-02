@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { speak, VOICES, warmVoice } from './speech.js'
+import { haveVoice, useVoiceReady } from './voicefiles.js'
+import { GetVoice } from './VoiceFiles.jsx'
 
 // Short phrases, cut at sentence ends and then commas, so the voice starts at once.
 export const phrases = (text) =>
@@ -19,6 +21,7 @@ export default function ReadAloud({ getText }) {
   const [state, setState] = useState('idle') // idle | loading | playing | paused
   const [error, setError] = useState('')
   const reading = useRef(null)
+  const voice = useVoiceReady()
 
   useEffect(() => {
     const quiet = () => (reading.current?.stop(), setState('idle'))
@@ -33,7 +36,8 @@ export default function ReadAloud({ getText }) {
     reading.current?.stop()
     setState('idle')
   }
-  const play = () => {
+  const play = async () => {
+    if (!(await haveVoice())) return
     const parts = phrases(getText())
     if (!parts.length) return
     setError('')
@@ -53,7 +57,7 @@ export default function ReadAloud({ getText }) {
   return (
     <div className="listen">
       {state === 'idle' ? (
-        <button onClick={play} onPointerEnter={warmVoice} onFocus={warmVoice}>▶ Listen</button>
+        <button onClick={play} onPointerEnter={warmVoice} onFocus={warmVoice} disabled={!voice} title={voice ? undefined : 'Download the voice files first'}>▶ Listen</button>
       ) : (
         <>
           <button onClick={pause} disabled={state === 'loading'}>
@@ -68,6 +72,7 @@ export default function ReadAloud({ getText }) {
       <select aria-label="Reading speed" value={speed} onChange={(e) => (stop(), setSpeed(Number(e.target.value)), localStorage.setItem('speed', e.target.value))}>
         {Object.keys(SPEEDS).sort((a, b) => a - b).map((s) => <option key={s} value={s}>{SPEEDS[s]}</option>)}
       </select>
+      {!voice && <GetVoice />}
       {error && <span className="hint" role="alert">{error}</span>}
     </div>
   )

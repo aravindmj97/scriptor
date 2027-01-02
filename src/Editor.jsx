@@ -11,6 +11,8 @@ import LookBar from './LookBar.jsx'
 import { lookOf, themeFrom } from './look.js'
 import { askClaude } from './claude.js'
 import { draftBase } from './draft.js'
+import { haveVoice, useVoiceReady } from './voicefiles.js'
+import { GetVoice } from './VoiceFiles.jsx'
 import { transcribe } from './speech.js'
 
 export const TEMPLATES = {
@@ -42,6 +44,7 @@ function placeCaret(root, at) {
 const editable = (html) => (/<\w+/.test(html) ? clean(html) : clean(html).replace(/\r?\n/g, '<br>'))
 
 export default function Editor({ note, template, at, enhance: enhanceNow, claude, knownTags, needKey, draft, onDraft, onSave, onCancel }) {
+  const voiceReady = useVoiceReady()
   const [restored, setRestored] = useState(!!draft)
   const [saved] = useState(() => {
     const [title, text] = TEMPLATES[template] ?? TEMPLATES.Blank
@@ -177,6 +180,7 @@ export default function Editor({ note, template, at, enhance: enhanceNow, claude
   // Rewrites the whole note, voice notes included, and keeps the old version for Undo.
   const enhance = async () => {
     if (!(await needKey())) return
+    if (voices.some((v) => !v.text) && !(await haveVoice())) return
     if (note && isHidden(note) && !confirm('This note is hidden. Send its text to Claude?')) return
     setProblem('')
     setWorking(true)
@@ -266,6 +270,7 @@ export default function Editor({ note, template, at, enhance: enhanceNow, claude
         <LookBar look={look} onChange={(next) => (setLook(next), setDirty())} />
         <FormatBar apply={apply} />
         <div className="row wrap">
+          {!voiceReady && <GetVoice />}
           <Dictate onText={insert} onBusy={setDictating} />
           <Dictate label="✨ Speak the whole note" onText={speakNote} onBusy={setDictating} />
           {claude && (

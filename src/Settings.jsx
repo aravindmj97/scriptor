@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { claudeStatus, saveClaude } from './claude.js'
+import { Download, Sources } from './VoiceFiles.jsx'
+import { voiceStatus } from './voicefiles.js'
 import { setUpdateChecks, updateStatus } from './update.js'
 
 export default function Settings({ onClose, onUpdate }) {
@@ -12,6 +14,10 @@ export default function Settings({ onClose, onUpdate }) {
     claudeStatus().then((next) => next && show(next))
   }, [])
 
+  const [voice, setVoice] = useState(false)
+  useEffect(() => {
+    voiceStatus().then((status) => setVoice(!!status))
+  }, [])
   const [updates, setUpdates] = useState(null)
   const [message, setMessage] = useState('')
   useEffect(() => {
@@ -63,6 +69,13 @@ export default function Settings({ onClose, onUpdate }) {
               <button type="button" onClick={() => setPrompt(saved.template)}>Use the standard instructions</button>
             )}
             <p className="hint">Text is sent to Claude only when you press “Write note with Claude” or “Enhance with Claude”. Audio never leaves this computer.</p>
+          </>
+        )}
+        {voice && (
+          <>
+            <h3>Voice files</h3>
+            <div className="row wrap"><Download /></div>
+            <Sources />
           </>
         )}
         {updates && (

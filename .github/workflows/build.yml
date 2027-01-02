@@ -62,18 +62,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
-      - uses: actions/cache@v4
-        with:
-          path: models
-          key: models-${{ hashFiles('get-models.sh') }}
-          enableCrossOsArchive: true
       - run: npm ci
-      - run: ./get-models.sh
       - run: node scripts/package.js ${{ matrix.target }}
       - name: Check the voice engine is in the app
         run: |
           asar=$(find installers -name app.asar | head -1)
-          npx asar list "$asar" | tr '\\' '/' | grep -E 'onnxruntime_binding.node|dist/engine/tts.mjs'
+          npx asar list "$asar" | tr '\\' '/' | grep -E 'onnxruntime_binding.node|dist/engine/(tts|claude).mjs'
           test "$(npx asar list "$asar" | grep -c onnxruntime_binding)" -ge 1
       - env:
           GH_TOKEN: ${{ github.token }}

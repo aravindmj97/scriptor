@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { transcribe } from './speech.js'
+import { haveVoice, useVoiceReady } from './voicefiles.js'
 import { clock, MAX_SECONDS, toDataUrl } from './voice.js'
 
 export function VoiceRecorder({ onDone, onBusy }) {
@@ -75,8 +76,10 @@ function VoiceNote({ voice, number, onText, onRemove, onInsert }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [asking, setAsking] = useState(false)
+  const ready = useVoiceReady()
 
   const write = async () => {
+    if (!(await haveVoice())) return
     setBusy(true)
     setError('')
     try {
@@ -95,7 +98,7 @@ function VoiceNote({ voice, number, onText, onRemove, onInsert }) {
         <strong>Voice note {number}</strong>
         <small>{clock(voice.seconds)}</small>
         <audio controls src={voice.data} onLoadedMetadata={findLength} aria-label={`Voice note ${number}`} />
-        <button type="button" onClick={write} disabled={busy}>
+        <button type="button" onClick={write} disabled={busy || !ready} title={ready ? undefined : 'Download the voice files first'}>
           {busy ? 'Writing it down…' : voice.text ? 'Transcribe again' : 'Transcribe'}
         </button>
         {onInsert && voice.text && (

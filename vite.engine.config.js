@@ -8,12 +8,12 @@ const VOICES = ['af_heart', 'af_bella', 'am_michael', 'bf_emma', 'bm_george']
 export default defineConfig({
   publicDir: false,
   resolve: { alias: { sharp: fileURLToPath(new URL('./scripts/sharp-stub.js', import.meta.url)) } },
-  ssr: { noExternal: true, external: ['onnxruntime-node', 'onnxruntime-common'] },
+  ssr: { noExternal: true, external: ['onnxruntime-node', 'onnxruntime-common', 'electron'] },
   build: {
-    ssr: 'electron/tts.js',
+    ssr: true,
     outDir: 'dist/engine',
     target: 'node22',
-    rollupOptions: { output: { entryFileNames: 'tts.mjs' } },
+    rollupOptions: { input: { tts: 'electron/tts.js', claude: 'electron/claude.js' }, external: ['electron'], output: { entryFileNames: '[name].mjs' } },
   },
   // The voice library looks for its voices in ../voices beside the engine.
   plugins: [

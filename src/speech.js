@@ -70,7 +70,10 @@ export function speak(parts, speaker, speed, { onStart, onEnd, onError }) {
 
 // Loads the voice model ahead of the click, once, as the pointer reaches Listen.
 let warm
-export const warmVoice = () => (warm ??= fetch('/__speak', { method: 'PUT', body: JSON.stringify({ text: 'Hi.', voice: 'af_heart', speed: 1 }) }).catch(() => (warm = null)))
+export const warmVoice = () =>
+  (warm ??= fetch('/__speak', { method: 'PUT', body: JSON.stringify({ text: 'Hi.', voice: 'af_heart', speed: 1 }) })
+    .then((res) => res.ok || (warm = null))
+    .catch(() => (warm = null)))
 
 // Turns a recording into text, entirely on this Mac.
 export async function transcribe(blob) {

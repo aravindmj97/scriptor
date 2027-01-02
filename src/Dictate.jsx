@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { transcribe } from './speech.js'
+import { haveVoice, useVoiceReady } from './voicefiles.js'
 
 // Record, then turn the recording into text on this Mac.
 export default function Dictate({ onText, onBusy, label = '🎙 Dictate', busyLabel = 'Writing it down…', before }) {
   const [state, setState] = useState('idle') // idle | recording | writing
   const [error, setError] = useState('')
+  const voice = useVoiceReady()
   const recorder = useRef(null)
   const alive = useRef(true)
 
@@ -25,7 +27,7 @@ export default function Dictate({ onText, onBusy, label = '🎙 Dictate', busyLa
 
   const start = async () => {
     setError('')
-    if (before && !(await before())) return
+    if (!(await haveVoice()) || (before && !(await before()))) return
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       if (!alive.current) return stream.getTracks().forEach((t) => t.stop())
@@ -59,7 +61,8 @@ export default function Dictate({ onText, onBusy, label = '🎙 Dictate', busyLa
       <button
         type="button"
         className={state === 'recording' ? 'recording' : ''}
-        disabled={state === 'writing'}
+        disabled={state === 'writing' || !voice}
+        title={voice ? undefined : 'Download the voice files first'}
         onMouseDown={(e) => e.preventDefault()}
         onClick={state === 'recording' ? () => recorder.current.stop() : start}
       >

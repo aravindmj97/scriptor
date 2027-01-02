@@ -11,6 +11,8 @@ import Settings, { NeedKey } from './Settings.jsx'
 import { claudeStatus } from './claude.js'
 import Update from './Update.jsx'
 import { updateStatus } from './update.js'
+import VoiceFiles from './VoiceFiles.jsx'
+import { voiceStatus } from './voicefiles.js'
 import Help from './Help.jsx'
 import Workspaces from './Workspaces.jsx'
 import { loadFonts } from './fonts.js'
@@ -63,6 +65,18 @@ export default function App() {
   }
   useEffect(() => {
     updateStatus('auto').then(offer)
+  }, [])
+  const [voiceOffer, setVoiceOffer] = useState(false)
+  useEffect(() => {
+    const offerVoice = () => setVoiceOffer(true)
+    addEventListener('scriptor-need-voice', offerVoice)
+    // Offered once at the first start; after a skip, only when a voice feature is used.
+    voiceStatus().then((status) => {
+      if (!status || status.ready || localStorage.getItem('voiceOffered')) return
+      localStorage.setItem('voiceOffered', '1')
+      offerVoice()
+    })
+    return () => removeEventListener('scriptor-need-voice', offerVoice)
   }, [])
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
@@ -472,6 +486,7 @@ export default function App() {
       {asking === 'key' && <NeedKey onSettings={() => setAsking('settings')} onClose={() => setAsking(null)} />}
       {asking === 'settings' && <Settings onClose={() => setAsking(null)} onUpdate={(status) => (setAsking(null), offer(status))} />}
       {updating && update && <Update version={update.version} canInstall={update.canInstall} onClose={() => setUpdating(false)} />}
+      {voiceOffer && <VoiceFiles onClose={() => setVoiceOffer(false)} />}
       {help && <Help topic={editing ? 'write' : shown} onClose={() => setHelp(false)} />}
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
       {toast && (

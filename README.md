@@ -60,7 +60,11 @@ No account and no server of its own. Update checks and Claude writing help are o
   you say into a titled, tidy note; *Enhance with Claude* reformats a whole note, voice notes
   included. Both also tag the note. Text is sent to Claude only when you press one of these; audio never is. The key is
   stored encrypted with your system keyring
-- Both speech models run on your computer and are packed inside the installer
+- The speech models are an optional one-time download (about 180 MB) from this project's
+  [voice files release](https://github.com/aravindmj97/scriptor/releases/tag/models-1), offered at
+  first start and in Settings; they then run on your computer. Sources:
+  [Kokoro-82M](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) (Apache-2.0) and
+  [Whisper base.en](https://huggingface.co/onnx-community/whisper-base.en) (OpenAI, MIT)
 - **Hide** masks sensitive notes on screen (not encryption)
 
 ## Install

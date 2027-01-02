@@ -4,8 +4,9 @@ import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { listBackups, saveBackup } from './backups.js'
 import { speakPhrase } from './speak.js'
-import { claudeRoute } from './claude.js'
+import { claudeRoute } from '../dist/engine/claude.mjs'
 import { updateRoute } from './update.js'
+import { modelsDir, ready as voiceReady, voiceFilesRoute } from './voicefiles.js'
 import { readSettings, startBackground, stopBackground } from './background.js'
 
 // No server or port: the app reads its own files through a private app:// scheme.
@@ -16,13 +17,16 @@ const dist = path.join(root, 'dist')
 // backupDir is the project folder, recorded when the app is built. An installed copy on a
 // computer without that folder keeps its backups in Documents/Scriptor.
 const built = JSON.parse(fs.readFileSync(path.join(root, 'package.json'))).backupDir
-const backupDir = built && fs.existsSync(built) ? built : app.isPackaged ? path.join(app.getPath('documents'), 'Scriptor') : root
+// The choice is remembered, so an update from a downloaded release keeps using the same folder.
+const remembered = path.join(app.getPath('userData'), 'backup-folder.txt')
+if (built && fs.existsSync(built)) {
+  fs.mkdirSync(path.dirname(remembered), { recursive: true })
+  fs.writeFileSync(remembered, built)
+}
+const saved = fs.existsSync(remembered) ? fs.readFileSync(remembered, 'utf8').trim() : ''
+const backupDir = saved && fs.existsSync(saved) ? saved : app.isPackaged ? path.join(app.getPath('documents'), 'Scriptor') : root
 // Only this app's own files may load or be contacted; the voice models need WebAssembly.
 const CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob: data:"
-// The packaged app carries its own models; in development they come from the project folder.
-const bundled = path.join(process.resourcesPath, 'models')
-const models = fs.existsSync(bundled) ? bundled : path.join(root, 'models')
-
 // Serves a file from inside one folder, with the headers that let the models use several cores.
 async function serve(folder, relative) {
   const file = path.join(folder, relative)
@@ -56,7 +60,8 @@ async function exportPdf(name, html) {
 async function handle(request) {
   const pathname = decodeURIComponent(new URL(request.url).pathname)
   if (pathname.startsWith('/__pdf/') && request.method === 'PUT') return Response.json({ saved: await exportPdf(pathname.slice('/__pdf/'.length), await request.text()) })
-  if (pathname === '/__speak' && request.method === 'PUT') return speakPhrase(request, root, models)
+  if (pathname === '/__models') return voiceFilesRoute(request)
+  if (pathname === '/__speak' && request.method === 'PUT') return voiceReady() ? speakPhrase(request, root, modelsDir) : new Response('Download the voice files first', { status: 503 })
   if (pathname === '/__claude') return claudeRoute(request)
   if (pathname === '/__update') return updateRoute(request)
   if (pathname === '/__backups') return Response.json(listBackups(backupDir))
@@ -73,7 +78,7 @@ async function handle(request) {
     if (!listBackups(backupDir).includes(name)) return new Response(null, { status: 404 })
     return new Response(await fs.promises.readFile(path.join(backupDir, name)))
   }
-  if (pathname.startsWith('/models/')) return serve(models, pathname.slice('/models/'.length))
+  if (pathname.startsWith('/models/')) return serve(modelsDir, pathname.slice('/models/'.length))
   return serve(dist, pathname === '/' ? 'index.html' : pathname)
 }
 
