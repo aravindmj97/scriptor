@@ -7,7 +7,7 @@
 **Small notes, big ideas.**
 
 A private notebook for macOS, Windows and Linux that works offline and reads and writes Scriptor backups.<br>
-No account, no server, and nothing to download while you use it. Claude writing help is optional.
+No account and no server of its own. Update checks and Claude writing help are optional.
 
 `Offline` · `Natural read-aloud` · `Dictation` · `Light and dark`
 
@@ -43,6 +43,8 @@ No account, no server, and nothing to download while you use it. Claude writing 
   1200 × 300, 3:1 to 5:1, ideally 1600 × 400)
 - Rich text notes with templates, tags, pins, Trash with undo and export to PDF, HTML or Markdown
 - **Drafts**: writing is kept as you go, so closing the editor or the app does not lose it
+- **In-app updates**: when a new release is out, Scriptor offers to download and install it
+  (the check contacts GitHub and can be switched off in Settings)
 - Built-in **Help** guide (`⌘/` / `Ctrl+/`)
 - Quick search (`⌘K` / `Ctrl+K`) and focus mode
 - **Listen**: notes read aloud in a natural voice (Kokoro)

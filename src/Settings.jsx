@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { claudeStatus, saveClaude } from './claude.js'
+import { setUpdateChecks, updateStatus } from './update.js'
 
-export default function Settings({ onClose }) {
+export default function Settings({ onClose, onUpdate }) {
   const [saved, setSaved] = useState(null)
   const [key, setKey] = useState('')
   const [model, setModel] = useState('')
@@ -10,6 +11,18 @@ export default function Settings({ onClose }) {
   useEffect(() => {
     claudeStatus().then((next) => next && show(next))
   }, [])
+
+  const [updates, setUpdates] = useState(null)
+  const [message, setMessage] = useState('')
+  useEffect(() => {
+    updateStatus().then(setUpdates)
+  }, [])
+  const checkNow = async () => {
+    setMessage('Checking…')
+    const status = await updateStatus('now')
+    if (status?.version) return onUpdate(status)
+    setMessage(status?.error ?? (status?.packaged ? 'You have the latest version.' : 'Updates are checked in the installed app.'))
+  }
 
   const save = async (e) => {
     e.preventDefault()
@@ -50,6 +63,19 @@ export default function Settings({ onClose }) {
               <button type="button" onClick={() => setPrompt(saved.template)}>Use the standard instructions</button>
             )}
             <p className="hint">Text is sent to Claude only when you press “Write note with Claude” or “Enhance with Claude”. Audio never leaves this computer.</p>
+          </>
+        )}
+        {updates && (
+          <>
+            <h3>Updates</h3>
+            <label className="check">
+              <input type="checkbox" checked={updates.check} onChange={async (e) => setUpdates(await setUpdateChecks(e.target.checked))} />
+              Look for a new version when Scriptor starts
+            </label>
+            <div className="row wrap">
+              <button type="button" onClick={checkNow}>Check now</button>
+              <span className="hint">Version {updates.current}. {message}</span>
+            </div>
           </>
         )}
         <div className="row end">

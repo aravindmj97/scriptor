@@ -9,6 +9,8 @@ import appIcon from '../build/icon.svg'
 import Editor from './Editor.jsx'
 import Settings, { NeedKey } from './Settings.jsx'
 import { claudeStatus } from './claude.js'
+import Update from './Update.jsx'
+import { updateStatus } from './update.js'
 import Help from './Help.jsx'
 import Workspaces from './Workspaces.jsx'
 import { loadFonts } from './fonts.js'
@@ -52,6 +54,16 @@ export default function App() {
     setDrafts(next)
     writeDrafts(next).catch((e) => say(`Could not keep the draft: ${e.message}`))
   }
+  const [update, setUpdate] = useState(null) // a newer version, once found
+  const [updating, setUpdating] = useState(false) // its window is showing
+  const offer = (status) => {
+    if (!status?.version) return
+    setUpdate(status)
+    setUpdating(true)
+  }
+  useEffect(() => {
+    updateStatus('auto').then(offer)
+  }, [])
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
   const [space, setSpace] = useState(() => localStorage.getItem('workspace') ?? '') // '' shows all notes
@@ -352,6 +364,7 @@ export default function App() {
             </optgroup>
           </select>
           <span className="grow" />
+          {update && <button onClick={() => setUpdating(true)}>Update to {update.version}</button>}
           {entries.length > 0 && <button onClick={() => setListing(true)}>Drafts · {entries.length}</button>}
           <button onClick={() => setHelp(true)} aria-label="Help for this screen" title="Help for this screen">?</button>
           <button onClick={() => setPalette(true)}><Icon name="search" /> ⌘K</button>
@@ -457,7 +470,8 @@ export default function App() {
         </div>
       )}
       {asking === 'key' && <NeedKey onSettings={() => setAsking('settings')} onClose={() => setAsking(null)} />}
-      {asking === 'settings' && <Settings onClose={() => setAsking(null)} />}
+      {asking === 'settings' && <Settings onClose={() => setAsking(null)} onUpdate={(status) => (setAsking(null), offer(status))} />}
+      {updating && update && <Update version={update.version} canInstall={update.canInstall} onClose={() => setUpdating(false)} />}
       {help && <Help topic={editing ? 'write' : shown} onClose={() => setHelp(false)} />}
       {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
       {toast && (

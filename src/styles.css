@@ -195,3 +195,5 @@ button:hover:not(:disabled), select:hover { background-color:var(--sage); }
 .body ul, .body ol { display:block; flex:none; margin:.4em 0 .8em; padding:0 0 0 26px; overflow:visible; }
 .body ul { list-style:disc; }
 .body li { margin:.2em 0; }
+.settings label.check { flex-direction:row; align-items:center; font-weight:400; }
+.settings h3 { margin:6px 0 0; }
